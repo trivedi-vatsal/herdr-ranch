@@ -1,0 +1,70 @@
+{
+  "layout:ranch": {
+    "cmd-shift-h": "ranch-hide.toggle",
+    "cmd-z": "ranch-files.undo",
+    "cmd-w": "ranch-tabs.close-tab",
+    "cmd-shift-w": "ranch-tabs.close-pane",
+    "cmd-shift-o": "mod.open:ranch-pins",
+    "alt-q": "mod.open:ranch-actions",
+    "cmd-shift-u": "mod.open:ranch-usage",
+    "cmd-o": "mod.open:ranch-goto",
+    "cmd-shift-f": "ranch-search.open",
+    "f4": "ranch-search.next",
+    "shift-f4": "ranch-search.prev"
+  },
+  "mod:ranch-goto > Input": {
+    "up": "ranch-goto.up",
+    "down": "ranch-goto.down"
+  },
+  "mod:ranch-search": {
+    "alt-up": "ranch-search.older",
+    "alt-down": "ranch-search.newer"
+  },
+  "mod:ranch-search > Input": {
+    "down": "ranch-search.list",
+    "tab": "ranch-search.tab",
+    "shift-tab": "ranch-search.back-tab"
+  },
+  "mod:ranch-editor": {
+    "cmd-s": "ranch-editor.save",
+    "cmd-f": "ranch-editor.find",
+    "cmd-alt-f": "ranch-editor.replace",
+    "cmd-g": "ranch-editor.find-next",
+    "cmd-shift-g": "ranch-editor.find-prev",
+    "cmd-shift-v": "ranch-editor.preview",
+    "alt-f3": "ranch-editor.change-next",
+    "alt-shift-f3": "ranch-editor.change-prev",
+    "cmd-=": "ranch-editor.bigger",
+    "cmd-+": "ranch-editor.bigger",
+    "cmd--": "ranch-editor.smaller",
+    "cmd-0": "ranch-editor.size-reset",
+    "alt-shift-f": "ranch-editor.format"
+  },
+  "mod:ranch-diff": {
+    "j": "ranch-diff.next",
+    "k": "ranch-diff.prev",
+    "v": "ranch-diff.viewed",
+    "s": "ranch-diff.mode",
+    "w": "ranch-diff.whole",
+    "o": "ranch-diff.edit",
+    "f": "ranch-diff.files"
+  },
+  "mod:ranch-editor > Input": {
+    "cmd-f": "ranch-editor.find",
+    "cmd-alt-f": "ranch-editor.replace",
+    "alt-up": "ranch-editor.move-line-up",
+    "alt-down": "ranch-editor.move-line-down",
+    "cmd-shift-d": "ranch-editor.duplicate-line",
+    "cmd-/": "ranch-editor.toggle-comment",
+    "cmd-b": "ranch-editor.bold",
+    "cmd-i": "ranch-editor.italic",
+    "cmd-e": "ranch-editor.code",
+    "cmd-shift-x": "ranch-editor.strikethrough",
+    "cmd-k": "ranch-editor.link",
+    "cmd-shift-8": "ranch-editor.bullets",
+    "cmd-shift-7": "ranch-editor.numbers",
+    "cmd-shift-9": "ranch-editor.tasks",
+    "alt-f3": "ranch-editor.change-next",
+    "alt-shift-f3": "ranch-editor.change-prev"
+  }
+}
