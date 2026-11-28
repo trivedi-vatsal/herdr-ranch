@@ -1,0 +1,42 @@
+{
+  "place": "none",
+  "title": "Ranch Git",
+  "palette": [
+    {
+      "title": "Git: Switch Branch",
+      "command": "ranch-git.branches",
+      "group": "Git",
+      "words": "checkout refs find"
+    },
+    {
+      "title": "Git: Fetch",
+      "command": "ranch-git.fetch",
+      "group": "Git",
+      "words": "remote"
+    },
+    {
+      "title": "Git: Pull",
+      "command": "ranch-git.pull",
+      "group": "Git",
+      "words": "remote fast-forward"
+    },
+    {
+      "title": "Git: Push",
+      "command": "ranch-git.push",
+      "group": "Git",
+      "words": "remote"
+    },
+    {
+      "title": "Git: Refresh",
+      "command": "ranch-git.refresh",
+      "group": "Git",
+      "words": "reload"
+    },
+    {
+      "title": "Git: Write Commit Message",
+      "command": "ranch-git.write",
+      "group": "Git",
+      "words": "generate ai commit message"
+    }
+  ]
+}
