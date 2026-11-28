@@ -81,6 +81,29 @@ export function replaceText(text, query, value, options, range = null) {
   return text.replace(re, options?.regex ? value : () => value);
 }
 
+const WORD = /[\p{L}\p{N}_]/u;
+
+// The word (letters, digits, underscore) touching `at`, or null.
+export function wordAt(text, at) {
+  let start = Math.max(0, Math.min(text.length, at)), end = start;
+  while (start > 0 && WORD.test(text[start - 1])) start--;
+  while (end < text.length && WORD.test(text[end])) end++;
+  return end > start ? { start, end } : null;
+}
+
+// Cmd+D: with nothing selected, the word under the caret; otherwise the next place the selected
+// text occurs (literal, case-sensitive) after the selection, wrapping to the top. Null when there
+// is nothing else to select.
+export function nextOccurrence(text, range) {
+  const start = Math.max(0, Math.min(text.length, Math.min(range.start, range.end)));
+  const end = Math.max(start, Math.min(text.length, Math.max(range.start, range.end)));
+  if (start === end) return wordAt(text, start);
+  const needle = text.slice(start, end);
+  let at = text.indexOf(needle, end);
+  if (at < 0) at = text.indexOf(needle);
+  return at < 0 || at === start ? null : { start: at, end: at + needle.length };
+}
+
 export function indentation(path, text) {
   if (/(^|\/)Makefile(?:\.[^/]*)?$|\.mk$/i.test(path)) return { tab_size: 4, hard_tabs: true };
   const indents = text.split("\n").slice(0, 2000).filter((s) => /^\s*\S/.test(s));

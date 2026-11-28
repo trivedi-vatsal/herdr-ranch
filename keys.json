@@ -38,7 +38,9 @@
     "cmd-+": "ranch-editor.bigger",
     "cmd--": "ranch-editor.smaller",
     "cmd-0": "ranch-editor.size-reset",
-    "alt-shift-f": "ranch-editor.format"
+    "alt-shift-f": "ranch-editor.format",
+    "escape": "ranch-editor.escape",
+    "cmd-shift-f": "ranch-editor.search-project"
   },
   "mod:ranch-diff": {
     "j": "ranch-diff.next",
@@ -65,6 +67,8 @@
     "cmd-shift-7": "ranch-editor.numbers",
     "cmd-shift-9": "ranch-editor.tasks",
     "alt-f3": "ranch-editor.change-next",
-    "alt-shift-f3": "ranch-editor.change-prev"
+    "alt-shift-f3": "ranch-editor.change-prev",
+    "cmd-d": "ranch-editor.select-next-occurrence",
+    "cmd-shift-f": "ranch-editor.search-project"
   }
 }

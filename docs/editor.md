@@ -38,6 +38,25 @@ One file per workspace tab, opened by `ranch-tabs`. There is no second tab strip
   undo step. The Find field and navigation occupy separate rows for narrow panes.
   Regex execution is synchronous: pathological backtracking patterns can stall
   the view; result caps do not impose an execution timeout.
+- Escape (`ranch-editor.escape`, `mod:ranch-editor`) cancels a pending "Close this
+  file?" prompt; otherwise it closes Find/Replace and returns the keyboard to the
+  source (or the preview). With neither showing it does nothing. The Find bar's ×
+  does the same. It is not in the source-field section, so the native editor
+  keeps its own Escape (for example collapsing extra cursors) when it uses it.
+- Cmd+Shift+F (`ranch-editor.search-project`, both editor sections, overriding
+  `layout:ranch`'s plain `ranch-search.open` while this pane has the keyboard)
+  sends a nonempty one-line source selection as the project search query:
+  `setShared("ranch-search.ask", { query, at })`, then `run("ranch-search.open")`.
+  Without such a selection (or in the preview) it just opens the panel. No
+  `folder` is sent: the search already scopes itself to this file's repository
+  because the editor pane is focused, and a `folder` would only set the panel's
+  include filter.
+- Cmd+D (`ranch-editor.select-next-occurrence`, source-field section only, so not
+  while Find/Replace has the keyboard) selects the word at the caret when nothing
+  is selected; otherwise it selects the next literal, case-sensitive copy of the
+  selected text after it, wrapping to the top. It replaces the selection (no
+  extra cursor), works on read-only text, and does nothing in the preview or
+  when the selection is the only copy. The logic is `nextOccurrence` in `document.js`.
 - Markdown Preview (Cmd+Shift+V) renders current text, including unsaved edits,
   with embedded HTML shown literally. Switching back preserves a preview
   selection. Wrap, Preview, Find and Save are also toolbar actions.
@@ -120,5 +139,7 @@ The editor installs its text-field shortcuts under `mod == ranch-editor > Input`
 so native editor Find cannot swallow Cmd+F. Installation merges these sections
 into Herdr's keys and preserves unrelated bindings. Cursor usage credentials
 are outside this work.
+Cmd+D (select next occurrence) is source-field only as well. Escape lives only in
+`mod:ranch-editor`; Cmd+Shift+F is in both sections.
 Mutating line/Markdown shortcuts live only in the nested source-field section;
 they cannot edit the source while Find or Replace holds the keyboard.

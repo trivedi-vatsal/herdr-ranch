@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Document, selection, matches, replaceText, indentation, language } from "./document.js";
+import { Document, selection, matches, replaceText, indentation, language, wordAt, nextOccurrence } from "./document.js";
 
 test("clean files follow disk; drafts require an explicit conflict decision", () => {
   const d = new Document("/file");
@@ -144,4 +144,26 @@ test("regex replacement expands captures and original context for all or one cho
   assert.equal(replaceText("abc", "b", "[$`][$&][$'][$$]", regex, { start: 1, end: 2 }), "a[a][b][c][$]c");
   assert.equal(replaceText("😀x", "(?=.)|$", "|", regex), "|😀|x|");
   assert.equal(replaceText("😀x", "$", "!", regex, { start: 3, end: 3 }), "😀x!");
+});
+
+test("next occurrence selects the caret's word, then later copies of the selection with wraparound", () => {
+  const text = "foo bar foo_x foo\nbaz foo";
+  assert.deepEqual(nextOccurrence(text, { start: 1, end: 1 }), { start: 0, end: 3 });
+  assert.deepEqual(nextOccurrence(text, { start: 3, end: 3 }), { start: 0, end: 3 });
+  assert.deepEqual(nextOccurrence(text, { start: 0, end: 3 }), { start: 8, end: 11 });
+  assert.deepEqual(nextOccurrence(text, { start: 8, end: 11 }), { start: 14, end: 17 });
+  assert.deepEqual(nextOccurrence(text, { start: 22, end: 25 }), { start: 0, end: 3 });
+  assert.deepEqual(nextOccurrence(text, { start: 3, end: 0 }), { start: 8, end: 11 });
+  assert.equal(nextOccurrence(text, { start: 4, end: 7 }), null);
+  assert.equal(nextOccurrence("a  b", { start: 2, end: 2 }), null);
+  assert.equal(nextOccurrence("", { start: 0, end: 0 }), null);
+});
+
+test("next occurrence is literal and case-sensitive, and finds text across lines", () => {
+  assert.deepEqual(nextOccurrence("a.b axb a.b", { start: 0, end: 3 }), { start: 8, end: 11 });
+  assert.equal(nextOccurrence("Foo foo", { start: 0, end: 3 }), null);
+  assert.deepEqual(nextOccurrence("x\ny x\ny", { start: 0, end: 3 }), { start: 4, end: 7 });
+  assert.deepEqual(wordAt("héllo wörld", 8), { start: 6, end: 11 });
+  assert.deepEqual(wordAt("a b", 99), { start: 2, end: 3 });
+  assert.equal(wordAt("a b ", 99), null);
 });

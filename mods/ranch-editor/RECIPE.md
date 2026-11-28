@@ -11,8 +11,8 @@ Do not infer a tab ID from keyboard focus during initialization: the app may
 still report the previously selected tab.
 
 - `main.js`: native view, request handling, persistent draft, toolbar and keys.
-- `document.js`: disk snapshots, conflict decisions, search/replacement, indentation and coordinates.
-- `document.test.mjs`: snapshot safety, regex/case search, capture replacements and text helpers.
+- `document.js`: disk snapshots, conflict decisions, search/replacement, next occurrence (Cmd+D), indentation and coordinates.
+- `document.test.mjs`: snapshot safety, regex/case search, capture replacements, next occurrence and text helpers.
 - `lines.js` / `lines.test.mjs`: line moves, duplication and syntax-aware comments.
 - `markdown.js` / `markdown.test.mjs`: Markdown formatting, lists and submit continuation.
 - `diff.js` / `diff.test.mjs`: bounded line comparison and change navigation.
@@ -38,5 +38,9 @@ Git marks compare unsaved text with HEAD. Alt+F3 / Alt+Shift+F3, the change-coun
 button and strip clicks select changes. The strip maps the whole file; wrapped
 lines can shift their displayed positions. Large diffs use one coarse mark
 (`~` in the count). Git runs on the file's machine; real remote validation remains pending.
+Escape closes Find (or cancels the close prompt) and returns the keyboard to the
+source. Cmd+Shift+F sends a one-line selection to `ranch-search.ask` and runs
+`ranch-search.open`. Cmd+D selects the next copy of the selection, or the word at
+the caret, wrapping around.
 Unlink with `sh scripts/link.sh --off`; merged key bindings remain in Herdr's
 keys file, so switching to another layout is recommended before unlinking.

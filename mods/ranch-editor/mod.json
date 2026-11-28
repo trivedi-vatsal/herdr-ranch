@@ -12,6 +12,8 @@
     {"title": "Ranch Editor: Move Lines Down", "command": "ranch-editor.move-line-down", "group": "Ranch Editor"},
     {"title": "Ranch Editor: Duplicate Lines", "command": "ranch-editor.duplicate-line", "group": "Ranch Editor"},
     {"title": "Ranch Editor: Toggle Comment", "command": "ranch-editor.toggle-comment", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Select Next Occurrence", "command": "ranch-editor.select-next-occurrence", "group": "Ranch Editor", "words": "same word match add selection"},
+    {"title": "Ranch Editor: Search Project for Selection", "command": "ranch-editor.search-project", "group": "Ranch Editor", "words": "find in files project search selection"},
     {"title": "Ranch Editor: Markdown Bold", "command": "ranch-editor.bold", "group": "Ranch Editor"},
     {"title": "Ranch Editor: Markdown Italic", "command": "ranch-editor.italic", "group": "Ranch Editor"},
     {"title": "Ranch Editor: Markdown Code", "command": "ranch-editor.code", "group": "Ranch Editor"},

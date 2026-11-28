@@ -2,7 +2,7 @@ import { View, div } from "gpui-kit";
 import { h_flex, v_flex, EditorState, Editor, InputState, Input, TextView } from "gpui-base";
 import { checking, props, spaces, theme, settings, window, readTextFile, writeTextFile, exec, shared, setShared, nextCommand, run, keys, notify } from "herdr";
 import { editorSize, SIZE_KEY, FORMAT_ON_SAVE_KEY, formatWithPrettier, prettierKinds, clampSize } from "./prettier.js";
-import { Document, selection, matches, replaceText, indentation, language } from "./document.js";
+import { Document, selection, matches, replaceText, indentation, language, nextOccurrence } from "./document.js";
 import { saveRemote } from "./remote.js";
 import { lineEdit } from "./lines.js";
 import { markdownEdit, continueList } from "./markdown.js";
@@ -310,6 +310,13 @@ export default class RanchEditor extends View {
       return;
     }
     if (command === "size-reset") { setShared(SIZE_KEY, null); return; }
+    if (command === "escape") {
+      if (this.closeAsked) this.closeAsked = false;
+      else if (this.find) this.closeFind();
+      return;
+    }
+    if (command === "search-project") return this.searchProject();
+    if (command === "select-next-occurrence") return this.selectNext();
     if (command === "save") cx.spawn(async (cx) => this.save(cx));
     else if (command === "find" || command === "replace") {
       this.find = true; this.replacing = command === "replace";
@@ -326,6 +333,31 @@ export default class RanchEditor extends View {
         cx.timer.after(100, () => { if (range) this.editor.set_selected_range(range); this.editor.focus(); });
       }
     } else this.edit(command, cx);
+  }
+
+  closeFind() {
+    this.find = false; this.replacing = false;
+    this.query.blur(); this.replacement.blur();
+    (this.preview || !this.editor ? this.handle : this.editor).focus();
+  }
+
+  // A one-line source selection becomes the project search's query; the search panel scopes
+  // itself to this file's repository because this pane has the keyboard (docs/search.md).
+  searchProject() {
+    const range = this.editor && !this.preview ? this.editor.selected_range() : null;
+    const picked = range && range.end > range.start ? this.editor.value().slice(range.start, range.end) : "";
+    setShared("ranch-search.ask", { ...(picked && !picked.includes("\n") ? { query: picked } : {}), at: Date.now() });
+    run("ranch-search.open");
+  }
+
+  // Cmd+D: select the next copy of the selection (or the word at the caret). Moves only the
+  // selection, so read-only text allows it; the preview has no source selection.
+  selectNext() {
+    if (!this.editor || this.preview) return;
+    const next = nextOccurrence(this.editor.value(), this.editor.selected_range());
+    if (!next) return;
+    this.editor.set_selected_range(next);
+    this.editor.focus();
   }
 
   search() {
@@ -448,7 +480,7 @@ export default class RanchEditor extends View {
         .child(this.button(line ? `Go to line ${line}` : "No match", (cx) => {
           if (!match) return; this.preview = false;
           cx.timer.after(100, () => { this.editor.set_selected_range(match); this.editor.focus(); });
-        }, cx)).child(this.button("×", () => { this.find = false; this.query.blur(); }, cx)));
+        }, cx)).child(this.button("×", () => this.closeFind(), cx)));
       if (this.searchError) root.child(div().px(12).py(4).child(this.searchError));
       if (this.replacing) root.child(h_flex().gap(4).px(8).child(Input.new(this.replacement).w(220))
         .child(this.button("Replace", (cx) => this.replace(false, cx), cx)).child(this.button("Replace all", (cx) => this.replace(true, cx), cx)));
