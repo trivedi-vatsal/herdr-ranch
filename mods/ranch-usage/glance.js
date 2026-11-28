@@ -1,7 +1,7 @@
-// The sidebar widget (props `{ role: "side" }`): every source's worst limit at a glance. It never
-// runs the collector: each minute while Herdr is active it runs the sources' quick `glance()`
-// readings, and merges them with what the dialog publishes after each collection (shared
-// `ranch-usage.limits`). A click opens the dialog.
+// The sidebar widget (props `{ role: "side" }`): the limit most in danger across providers. It
+// never runs the collector: each minute while Herdr is active it polls the providers whose
+// `glance()` is due. Readings live in shared `ranch-usage.limits` ({ agents: { id: limits },
+// polled: { id: ms } }), which the dialog writes too. A click opens the dialog.
 
 import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -15,13 +15,38 @@ const MONO = () => settings()?.font_family ?? "JetBrains Mono";
 const pulse = { from: 0.25, to: 1, period: 1600 };
 
 export const agentIcon = (id, size) => image(source(id)?.icon ?? "icons/claude.svg").w(size).h(size).flex_none();
+export const readings = () => shared(SHARED)?.agents ?? {};
 
-// After a collection: every source's limits, for the widget.
-export function publishLimits(at, limits) {
-  if ((shared(SHARED)?.at ?? 0) >= at) return;
-  const out = {};
-  for (const [id, l] of Object.entries(limits)) if (l) out[id] = { at: l.at, plan: l.plan ?? null, week: l.week ? { pct: l.week.pct, resets: l.week.resets, samples: l.week.samples ?? [] } : null, short: l.short ?? null };
-  setShared(SHARED, { at, agents: out });
+// What is kept of a reading in shared state: no trails.
+const slim = (l) => l && { at: l.at ?? null, plan: l.plan ?? null, note: l.note ?? null, short: l.short ?? null, windows: l.windows ?? null,
+  week: l.week ? { pct: l.week.pct, resets: l.week.resets, samples: l.week.samples ?? [] } : null };
+
+// Readings into shared state: a history source's keeps the fresher of old and new; a
+// limits-only source's newest replaces its last (null: gone).
+function store(got, polledAt) {
+  const cur = shared(SHARED) ?? {};
+  const out = { agents: { ...(cur.agents ?? {}) }, polled: { ...(cur.polled ?? {}) } };
+  for (const [id, l] of Object.entries(got)) {
+    out.agents[id] = source(id)?.collect ? fresher(slim(l), out.agents[id]) : slim(l);
+    if (polledAt) out.polled[id] = polledAt;
+  }
+  if (JSON.stringify(out) !== JSON.stringify(cur)) setShared(SHARED, out);
+}
+
+// After a collection: the history sources' limits.
+export const publishLimits = (limits) => store(limits, null);
+
+// Polls the sources whose interval is due (all of them when `force`).
+export async function poll(force) {
+  const now = Date.now(), polled = shared(SHARED)?.polled ?? {};
+  const due = SOURCES.filter((s) => s.glance && (force || now - (polled[s.id] ?? 0) >= (s.glanceEvery ?? TICK) - 5000));
+  if (!due.length) return;
+  const io = { home: home(), readTextFile, exec, platform: app()?.platform ?? "macos" };
+  const got = {};
+  await Promise.all(due.map(async (s) => {
+    try { got[s.id] = await s.glance(io); } catch (e) { got[s.id] = s.collect ? null : { at: now, note: String(e?.message ?? e).split("\n")[0] }; }
+  }));
+  store(got, now);
 }
 
 // The sidebar folds to a rail under 160px, as the spaces list does.
@@ -32,34 +57,22 @@ function narrow() {
 
 export default class Glance {
   constructor(cx) {
-    this.own = {};      // id → the source's own last glance reading
-    this.lastRun = {};  // id → when it was asked
     this.busy = false;
     if (checking()) return;
-    cx.spawn(async (cx) => this.look(cx, true));
+    cx.spawn(async (cx) => this.look(cx, false));
     cx.timer.every(TICK, (cx) => { if (app()?.active !== false) cx.spawn(async (cx) => this.look(cx, false)); });
   }
 
-  async look(cx, all) {
+  async look(cx, force) {
     if (this.busy) return;
     this.busy = true;
-    if (all) cx.notify();
-    const io = { home: home(), readTextFile, exec, platform: app()?.platform ?? "macos" };
-    const now = Date.now();
-    await Promise.all(SOURCES.filter((s) => s.glance && (all || now - (this.lastRun[s.id] ?? 0) >= (s.glanceEvery ?? 0))).map(async (s) => {
-      this.lastRun[s.id] = now;
-      try { this.own[s.id] = await s.glance(io); } catch { this.own[s.id] = null; }
-    }));
-    this.busy = false;
-    cx.notify();
+    if (force) cx.notify();
+    try { await poll(force); } finally { this.busy = false; cx.notify(); }
   }
 
   render(_cx) {
     const t = theme();
-    const published = shared(SHARED)?.agents ?? {};
-    const readings = {};
-    for (const s of SOURCES) readings[s.id] = fresher(this.own[s.id], published[s.id]);
-    const v = glanceView(readings, Date.now(), SOURCES);
+    const v = glanceView(readings(), Date.now(), SOURCES);
     return narrow() ? v_flex().size_full().items_center().pb(2).child(this.rail(t, v)).child(this.refresh(t)) : this.side(t, v);
   }
 
@@ -79,39 +92,31 @@ export default class Glance {
   }
 
   side(t, v) {
-    const el = v_flex().id("usage-side").size_full().px(16).justify_center().gap(5).cursor_pointer().hover((st) => st.bg(t.hover)).on_click(() => this.open());
+    const el = v_flex().id("usage-side").size_full().px(16).justify_center().gap(4).cursor_pointer().hover((st) => st.bg(t.hover)).on_click(() => this.open());
     if (v.none) return el.child(h_flex().items_center().child(div().flex_1().text_size(11.5).text_color(t.dim).child("No reading yet")).child(this.refresh(t)));
-    const mono = MONO();
-    if (v.rows.length === 1) {
-      const x = v.rows[0];
-      el.gap(4).child(h_flex().gap(5).items_center()
-        .child(agentIcon(x.agent, 12))
-        .child(div().flex_1().text_size(11.5).text_color(x.old ? t.dim : t.muted).child(x.title))
-        .child(div().font_family(mono).text_size(13).font_semibold().text_color(x.old ? t.dim : t.foreground).child(`${x.pct}%`)));
-      el.child(this.track(t, x, 4, true));
-    } else {
-      for (const x of v.rows) {
-        el.child(h_flex().h(13).gap(8).items_center()
-          .child(h_flex().w(74).flex_none().gap(5).items_center().child(agentIcon(x.agent, 12)).child(div().text_size(11.5).text_color(x.old ? t.dim : t.muted).child(x.label)))
-          .child(div().flex_1().min_w(0).child(this.track(t, x, 4, true)))
-          .child(div().w(32).flex_none().text_right().font_family(mono).text_size(12).font_semibold().text_color(x.old ? t.dim : t.foreground).child(`${x.pct}%`)));
-      }
-    }
-    // The worst limit's words, the working agents, the last hour's burn.
-    const working = agents().filter((a) => a.status === "working").length;
-    return el.child(h_flex().gap(6).items_center().text_size(11.5)
-      .when(Boolean(v.agent), (d) => d.child(agentIcon(v.agent, 12)))
-      .child(div().flex_1().min_w(0).truncate().text_color(v.old ? t.dim : v.level === "ok" ? t.muted : levelColor(v.level, t)).child(v.words))
-      .when(working > 0, (d) => d.child(div().size(5).rounded(2.5).flex_none().bg(t.working).loop("opacity", pulse)).child(div().flex_none().text_color(t.muted).child(String(working))))
-      .when(Boolean(v.burn), (d) => d.child(div().flex_none().font_family(mono).text_size(11).text_color(t.muted).child(v.burn)))
-      .child(this.refresh(t)));
+    const mono = MONO(), working = agents().filter((a) => a.status === "working").length;
+    return el
+      .child(h_flex().gap(5).items_center()
+        .child(agentIcon(v.agent, 12))
+        .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(v.old ? t.dim : t.muted).child(v.title))
+        .child(div().font_family(mono).text_size(13).font_semibold().text_color(v.old ? t.dim : t.foreground).child(`${v.pct}%`)))
+      .child(this.track(t, v, 4, true))
+      // The other providers' own worst, one icon and percentage each.
+      .when(v.others.length > 0, (d) => d.child(h_flex().gap(10).items_center().text_size(11).font_family(mono).children(v.others.map((x) =>
+        h_flex().gap(4).items_center().child(agentIcon(x.agent, 11)).child(div().text_color(x.old ? t.dim : x.level === "ok" ? t.muted : levelColor(x.level, t)).child(`${x.pct}%`))))))
+      // The worst limit's words, the working agents, the last hour's burn.
+      .child(h_flex().gap(6).items_center().text_size(11.5)
+        .child(div().flex_1().min_w(0).truncate().text_color(v.old ? t.dim : v.level === "ok" ? t.muted : levelColor(v.level, t)).child(v.words))
+        .when(working > 0, (d) => d.child(div().size(5).rounded(2.5).flex_none().bg(t.working).loop("opacity", pulse)).child(div().flex_none().text_color(t.muted).child(String(working))))
+        .when(Boolean(v.burn), (d) => d.child(div().flex_none().font_family(mono).text_size(11).text_color(t.muted).child(v.burn)))
+        .child(this.refresh(t)));
   }
 
   rail(t, v) {
     const el = v_flex().id("usage-rail").flex_1().w_full().items_center().justify_center().gap(5).cursor_pointer().hover((st) => st.bg(t.hover)).on_click(() => this.open());
     if (v.none) return el.child(div().text_size(11.5).text_color(t.dim).child("—"));
-    const x = v.rows[0];
-    return el.child(div().font_family(MONO()).text_size(13).font_semibold().text_color(x.old ? t.dim : levelColor(x.level, t)).child(`${x.pct}%`))
-      .child(div().w(28).child(this.track(t, x, 3, false)));
+    return el.child(div().font_family(MONO()).text_size(13).font_semibold().text_color(v.old ? t.dim : levelColor(v.level, t)).child(`${v.pct}%`))
+      .child(div().w(28).child(this.track(t, v, 3, false)))
+      .child(h_flex().gap(3).children([v, ...v.others].slice(0, 4).map((x, i) => agentIcon(x.agent, 10).when(i > 0, (d) => d.opacity(0.6)))));
   }
 }

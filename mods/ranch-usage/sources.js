@@ -3,8 +3,12 @@
 
 import claude from "./sources/claude.js";
 import codex from "./sources/codex.js";
+import cursor from "./sources/cursor.js";
+import antigravity from "./sources/antigravity.js";
 
-export const SOURCES = [claude, codex];
+export const SOURCES = [claude, codex, cursor, antigravity];
+// The sources with token history: run by the collector on every machine.
+export const HISTORY = SOURCES.filter((s) => s.collect);
 export const source = (id) => SOURCES.find((s) => s.id === id) ?? null;
 
 // The collector as one script for `node -e`, here and on other machines: each source file (no

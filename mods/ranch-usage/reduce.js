@@ -5,6 +5,7 @@
 //   rangeView()  one range (and project filter): figures, bars, projects, sessions, models, machines
 //   yearView()   the calendar of the last 53 weeks and its records
 //   burning()    each source's projects of the last hour
+//   forAgent()   the prepared data of one source: history is never combined across sources
 //
 // The results are plain data, small enough to keep as the snapshot shown at the next open.
 
@@ -86,7 +87,7 @@ export function prepare(docs, now) {
   };
   const days = new Map();
   const day = (d) => days.get(d) ?? days.set(d, dayMs(d)).get(d);
-  const rows = [], sessions = [], top = [], recent = [];
+  const rows = [], top = [], recent = [];
   const limits = {};
   let older = [], tz = null, firstDay = null;
   for (const { machine, doc } of docs) {
@@ -103,7 +104,6 @@ export function prepare(docs, now) {
         model: r.model ?? "unknown", sub: !!r.sub, n: r.n ?? 0, cost: priced ? r.cost : 0, priced, est: priced && r.est ? r.cost : 0, tok, T: tok[0] + tok[1] + tok[2] + tok[3],
       });
     }
-    for (const s of doc.sessions ?? []) sessions.push({ day: day(s.d), p: project(machine, s.project ?? ""), n: s.n ?? 0 });
     for (const s of doc.top ?? []) {
       const cost = typeof s.cost === "number" ? s.cost : null;
       top.push({ p: project(machine, s.project ?? ""), agent: s.agent, title: s.title?.trim() || null, last: s.last, tok: s.tok ?? 0, cost, est: s.est && cost !== null ? cost : 0, sub: s.sub ?? 0 });
@@ -120,7 +120,7 @@ export function prepare(docs, now) {
     if (x.path.split("/").filter(Boolean).length <= 2 || children >= 2) moved.set(x.key, other());
   }
   for (const k of moved.keys()) projects.delete(k);
-  for (const x of [...rows, ...sessions, ...top, ...recent]) x.p = moved.get(x.p) ?? x.p;
+  for (const x of [...rows, ...top, ...recent]) x.p = moved.get(x.p) ?? x.p;
   // A name two projects share gets its parent folder (or machine) beside it.
   const byName = new Map();
   for (const pr of projects.values()) byName.set(pr.name, [...(byName.get(pr.name) ?? []), pr]);
@@ -138,8 +138,17 @@ export function prepare(docs, now) {
   }
   top.sort((a, b) => b.tok - a.tok);
   return {
-    now, tz, rows, sessions, top, limits, older, firstDay, projects: Object.fromEntries(projects),
+    now, tz, rows, top, limits, older, firstDay, projects: Object.fromEntries(projects),
     recent: [...merged.values()].map((x) => ({ ...x, cost60: round2(x.cost60) })).sort((a, b) => b.tok60 - a.tok60 || b.n60 - a.n60 || (a.p < b.p ? -1 : 1)),
+  };
+}
+
+// One source's rows, biggest sessions and last hour; Claude Code's older counts stay with Claude.
+export function forAgent(data, agent) {
+  const rows = data.rows.filter((r) => r.a === agent);
+  return {
+    ...data, rows, top: data.top.filter((x) => x.agent === agent), recent: data.recent.filter((x) => x.agent === agent),
+    older: agent === "claude" ? data.older : [], firstDay: rows.reduce((m, r) => (m === null || r.day < m ? r.day : m), null),
   };
 }
 

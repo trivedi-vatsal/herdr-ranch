@@ -54,7 +54,7 @@ All listed mods live under `mods/` and pass `herdr-app check` after link.
 | `ranch-pane` | `pane-names` | [pane](docs/pane.md) |
 | `ranch-hide` | `hide-names` | [hide](docs/hide.md) |
 | `ranch-actions` | `quick-actions` | [actions](docs/actions.md) |
-| `ranch-usage` | `agent-usage` | [usage](docs/usage.md) (Claude Code and Codex; Cursor and Antigravity planned) |
+| `ranch-usage` | `agent-usage` | [usage](docs/usage.md) (Claude Code, Codex, Cursor, Antigravity; overview tabs) |
 
 Each mod has a `RECIPE.md` (install, check, live hints). Key bindings live in [`keys.json`](keys.json) and are merged on link.
 

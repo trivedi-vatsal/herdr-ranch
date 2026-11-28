@@ -85,18 +85,33 @@ test('two weekly limits: the one most in danger speaks; both on pace share the f
   assert.deepEqual(order.map((b) => b.pct), [100, 70, 20]);
 });
 
-test('the widget: each source\'s worst window, most in danger first', () => {
-  const sources = [{ id: 'claude', label: 'Claude' }, { id: 'codex', label: 'Codex' }];
+test('every window of a reading, and the one most in danger', () => {
+  const l = { week: { pct: 20, resets, samples: [] }, short: { pct: 90, resets: now + H, windowMs: 5 * H },
+    windows: [{ id: 'month', name: 'month', group: null, windowMs: 30 * DAY, pct: 10, resets: now + 20 * DAY }, { id: 'x', name: '5h', group: 'Gemini', windowMs: 5 * H, pct: 0, resets: null }] };
+  assert.deepEqual(L.windowsOf(l).map((w) => L.windowName(w, 'Claude')), ['Claude week', 'Claude 5h', 'Claude month', 'Gemini 5h']);
+  assert.equal(L.worstOf(l, now).w.id, 'short');
+  assert.deepEqual(L.windowsOf(null), []);
+  assert.equal(L.worstOf({ windows: [l.windows[1]] }, now), null); // not started: no block
+  // A month paces by the clock: a third gone, 15% used ends near 45%.
+  const m = L.limitBlock(15, now + 20 * DAY, 30 * DAY, now);
+  assert.deepEqual([Math.round(m.even), Math.round(m.pace.projected), m.level], [33, 45, 'ok']);
+});
+
+test('the widget: the single limit most in danger across providers, then the others', () => {
+  const sources = [{ id: 'claude', label: 'Claude' }, { id: 'codex', label: 'Codex' }, { id: 'cursor', label: 'Cursor' }, { id: 'antigravity', label: 'Antigravity' }];
   const week = (pct) => ({ pct, resets, samples: [] });
-  const v = L.glanceView({ claude: { at: now, week: week(20), short: { pct: 90, resets: now + H, windowMs: 5 * H } }, codex: { at: now, week: week(70) } }, now, sources);
-  assert.deepEqual(v.rows.map((r) => [r.agent, r.label]), [['codex', 'Codex'], ['claude', 'Claude 5h']]);
+  const v = L.glanceView({
+    claude: { at: now, week: week(20) }, codex: { at: now, week: week(70) },
+    cursor: { at: now, windows: [{ id: 'month', name: 'month', group: null, windowMs: 30 * DAY, pct: 10, resets: now + 20 * DAY }] },
+    antigravity: { at: now, windows: [{ id: 'g', name: '5h', group: 'Gemini', windowMs: 5 * H, pct: 0, resets: null }] },
+  }, now, sources);
+  assert.deepEqual([v.agent, v.title, v.pct], ['codex', 'Codex week', 70]);
   assert.match(v.words, /^dry /);
-  const calm = L.glanceView({ claude: { at: now, week: week(10) }, codex: { at: now, week: week(5) } }, now, sources);
-  assert.deepEqual([calm.words, calm.agent], ['both on pace', null]);
+  assert.deepEqual(v.others.map((x) => x.agent), ['claude', 'cursor']); // Antigravity not started: no reading
   const old = L.glanceView({ claude: { at: now - 7 * H, week: week(10) } }, now, sources);
-  assert.deepEqual([old.old, old.rows[0].title], [true, 'Claude week']);
+  assert.deepEqual([old.old, old.title, old.others], [true, 'Claude week', []]);
   assert.match(old.words, /^as of Wed 04:00$/);
-  assert.deepEqual(L.glanceView({}, now, sources), { none: true });
+  assert.deepEqual(L.glanceView({ cursor: { at: now, note: 'Save your cookie' } }, now, sources), { none: true });
 });
 
 test('fresher: of one window the higher reading, else the newer', () => {

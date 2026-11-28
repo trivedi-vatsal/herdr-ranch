@@ -22,7 +22,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 
-const SOURCES = globalThis.USAGE_SOURCES ?? (await import('./sources.js')).SOURCES;
+const SOURCES = (globalThis.USAGE_SOURCES ?? (await import('./sources.js')).SOURCES).filter((s) => s.collect);
 
 const V = 4;
 const HOURLY_DAYS = 8;

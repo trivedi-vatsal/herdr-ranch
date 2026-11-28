@@ -4,7 +4,8 @@
 //   byDanger()    most in danger first
 //   judge()       the dialog's two sentences for the weekly limit most in danger
 //   short()       the widget's few words
-//   glanceView()  the widget's rows and words
+//   windowsOf()   every window of a reading (week, short, windows); worstOf() the one most in danger
+//   glanceView()  the widget's single worst limit and the other providers
 
 import { pace, verdict, burn, usableMsBetween, formatBudget, formatRate, localMidnight, WEEK_MS, HOUR_MS, USABLE_DAY_MS } from "./pace.js";
 
@@ -39,12 +40,12 @@ export function dur(ms) {
 // A run-out time moves between readings: said to the half hour.
 export const dryAt = (ms) => Math.round(ms / 1_800_000) * 1_800_000;
 
-// One limit, or null without a live reading. Weeks count usable hours; short windows the clock.
+// One limit, or null without a live reading. A week counts usable hours; other windows the clock.
 export function limitBlock(pct, resets, windowMs, now) {
   if (pct == null || !resets || resets <= now) return null;
   const start = resets - windowMs;
   let even, p;
-  if (windowMs >= 86_400_000) {
+  if (windowMs === WEEK_MS) {
     const total = usableMsBetween(start, resets);
     even = total > 0 ? 100 * usableMsBetween(start, Math.min(now, resets)) / total : 0;
     p = pace(pct, resets, now, windowMs);
@@ -124,36 +125,45 @@ export const levelColor = (level, t) => (level === "ok" ? t.ansi2 : level === "t
 
 // Of two limit readings: for the same weekly window the higher, else the newer.
 export function fresher(a, b) {
-  if (!a?.week && !a?.short) return b ?? null;
-  if (!b?.week && !b?.short) return a;
+  if (!a) return b ?? null;
+  if (!b) return a;
   if (a.week && b.week && Math.abs(a.week.resets - b.week.resets) <= JITTER) return a.week.pct >= b.week.pct ? a : b;
   return (a.at ?? 0) >= (b.at ?? 0) ? a : b;
 }
 
-// A window's name in the widget: "Claude", "Claude 5h".
-const windowLabel = (label, windowMs) => (windowMs === WEEK_MS ? label : `${label} ${Math.round(windowMs / HOUR_MS)}h`);
+const hours = (ms) => (ms % HOUR_MS ? dur(ms) : `${ms / HOUR_MS}h`);
+// Every window of a reading as { id, name, group, windowMs, pct, resets } (resets null: not started).
+export function windowsOf(l) {
+  if (!l) return [];
+  return [
+    ...(l.week ? [{ id: "week", name: "week", group: null, windowMs: WEEK_MS, pct: l.week.pct, resets: l.week.resets }] : []),
+    ...(l.short ? [{ id: "short", name: hours(l.short.windowMs), group: null, windowMs: l.short.windowMs, pct: l.short.pct, resets: l.short.resets }] : []),
+    ...(l.windows ?? []),
+  ];
+}
+// "Claude week", "Cursor month", "Gemini 5h".
+export const windowName = (w, label) => `${w.group ?? label} ${w.name}`;
 
-// What the widget draws, as plain values. `readings`: { id: limits }; `sources`: [{ id, label }].
-export function glanceView(readings, now, sources) {
-  const rows = [];
-  for (const s of sources) {
-    const r = readings[s.id];
-    if (!r) continue;
-    const blocks = [[r.week, WEEK_MS], [r.short, r.short?.windowMs]]
-      .map(([x, ms]) => x && { b: limitBlock(x.pct, x.resets, ms, now), label: windowLabel(s.label, ms), title: ms === WEEK_MS ? `${s.label} week` : windowLabel(s.label, ms) })
-      .filter((x) => x?.b);
-    const worst = byDanger(blocks, (x) => x.b)[0];
-    if (worst) rows.push({ ...worst, agent: s.id, old: r.at != null && now - r.at > OLD, r });
-  }
-  const sorted = byDanger(rows, (x) => x.b);
-  if (!sorted.length) return { none: true };
-  const w = sorted[0];
-  const calm = sorted.length > 1 && sorted.every((x) => danger(x.b)[0] === 0 && x.b.level === "ok") && !w.old;
-  const bu = w.old ? null : burn(w.r.week, w.r.at ?? now, now);
-  return {
-    rows: sorted.map((x) => ({ agent: x.agent, label: x.label, title: x.title, pct: Math.round(x.b.pct), even: Math.round(x.b.even * 2) / 2, level: x.b.level, old: x.old })),
-    words: w.old ? `as of ${WEEKDAYS[new Date(w.r.at).getDay()].slice(0, 3)} ${clock(w.r.at)}` : calm ? (sorted.length > 2 ? "all on pace" : "both on pace") : short(w.b, now),
-    level: w.b.level, old: w.old, agent: calm ? null : w.agent, burn: bu ? `${formatRate(bu.perHour)}%/h` : null,
-  };
+// The window of a reading most in danger: { w, b } or null.
+export function worstOf(l, now) {
+  const blocks = windowsOf(l).map((w) => ({ w, b: limitBlock(w.pct, w.resets, w.windowMs, now) })).filter((x) => x.b);
+  return byDanger(blocks, (x) => x.b)[0] ?? null;
 }
 
+// What the widget draws: the single limit most in danger across providers, then the others' own
+// worst. `readings`: { id: limits }; `sources`: [{ id, label }].
+export function glanceView(readings, now, sources) {
+  const rows = sources.map((s) => {
+    const r = readings[s.id], x = r && worstOf(r, now);
+    return x && { agent: s.id, title: windowName(x.w, s.label), b: x.b, r, old: r.at != null && now - r.at > OLD };
+  }).filter(Boolean);
+  const [w, ...others] = byDanger(rows, (x) => x.b);
+  if (!w) return { none: true };
+  const bu = w.old ? null : burn(w.r.week, w.r.at ?? now, now);
+  return {
+    agent: w.agent, title: w.title, pct: Math.round(w.b.pct), even: Math.round(w.b.even * 2) / 2, level: w.b.level, old: w.old,
+    words: w.old ? `as of ${WEEKDAYS[new Date(w.r.at).getDay()].slice(0, 3)} ${clock(w.r.at)}` : short(w.b, now),
+    burn: bu ? `${formatRate(bu.perHour)}%/h` : null,
+    others: others.map((x) => ({ agent: x.agent, pct: Math.round(x.b.pct), level: x.b.level, old: x.old })),
+  };
+}
