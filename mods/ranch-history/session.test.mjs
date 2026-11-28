@@ -12,7 +12,11 @@ test("inside and short", () => {
 });
 
 test("filterSessions", () => {
-  const sessions = [{ cwd: "/a/b", title: "Fix login" }, { cwd: "/a/c", title: "Refactor" }, { cwd: null, title: "Loose" }];
+  const sessions = [
+    { agent: "claude", cwd: "/a/b", title: "Fix login" },
+    { agent: "codex", cwd: "/a/c", title: "Refactor" },
+    { agent: "claude", cwd: null, title: "Loose" },
+  ];
   const all = { scope: "all", root: null, query: "" };
   assert.equal(filterSessions(sessions, all).length, 3);
   assert.equal(filterSessions(sessions, { ...all, scope: "here", root: "/a" }).length, 2);
@@ -20,6 +24,7 @@ test("filterSessions", () => {
   assert.equal(filterSessions(sessions, { ...all, scope: "here" }).length, 0, "no folder, nothing here");
   assert.equal(filterSessions(sessions, { ...all, query: " REF " }).length, 1);
   assert.equal(filterSessions(sessions, { ...all, query: "/a/c" }).length, 1, "matches the folder too");
+  assert.equal(filterSessions(sessions, { ...all, query: "codex" }).length, 1, "and the agent");
 });
 
 test("ago and clock", () => {

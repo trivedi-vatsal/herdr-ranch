@@ -24,9 +24,9 @@ export const inside = (path, root) =>
 
 export const short = (path, home) => (path && home && path.startsWith(home) ? `~${path.slice(home.length)}` : path ?? "");
 
-/** Sessions in scope ("all", or "here": inside root) whose title or folder contains the query. */
+/** Sessions in scope ("all", or "here": inside root) whose title, folder or agent contains the query. */
 export function filterSessions(sessions, { scope, root, query }) {
   const q = query.trim().toLowerCase();
   return sessions.filter((s) => (scope === "all" || inside(s.cwd, root)) &&
-    (!q || s.title.toLowerCase().includes(q) || (s.cwd ?? "").toLowerCase().includes(q)));
+    (!q || [s.title, s.cwd ?? "", s.agent].some((x) => x.toLowerCase().includes(q))));
 }

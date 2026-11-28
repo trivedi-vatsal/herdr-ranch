@@ -1,6 +1,6 @@
-// ranch-history: Claude Code sessions, their transcripts, and resume. Spec: docs/history.md.
+// ranch-history: Claude Code and Codex sessions, their transcripts, and resume. Spec: docs/history.md.
 
-import { View, div, svg, list } from "gpui-kit";
+import { View, div, svg, image, list } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextView, Scrollbar } from "gpui-base";
 import { checking, exec, focused, panes, spaces, appHome, home, theme, settings, run } from "herdr";
 import { ago, clock, inside, short, filterSessions, LIMIT } from "./session.js";
@@ -20,7 +20,13 @@ function currentFolder() {
   return pane?.cwd || f?.cwd || spaces().find((s) => s.active)?.folder || null;
 }
 
-const resume = (s) => run("tab.new", { argv: ["claude", "--resume", s.id], ...(s.cwd ? { folder: s.cwd } : {}) });
+const AGENTS = {
+  claude: { name: "Claude", icon: "icons/claude.svg", resume: (id) => ["claude", "--resume", id] },
+  codex: { name: "Codex", icon: "icons/codex.svg", resume: (id) => ["codex", "resume", id] },
+};
+
+const resume = (s) => run("tab.new", { argv: AGENTS[s.agent].resume(s.id), ...(s.cwd ? { folder: s.cwd } : {}) });
+const icon = (s, size) => image(AGENTS[s.agent].icon).size(size).flex_none();
 
 export default class RanchHistory extends View {
   init(_props, cx) {
@@ -68,7 +74,7 @@ export default class RanchHistory extends View {
     this.open = s;
     this.transcript = this.loadError = null;
     cx.spawn(async (cx) => {
-      try { const tr = await history(["show", s.file]); if (this.open === s) this.transcript = tr; }
+      try { const tr = await history(["show", s.agent, s.file]); if (this.open === s) this.transcript = tr; }
       catch (e) { if (this.open === s) this.loadError = e.message; }
       cx.notify();
     });
@@ -116,13 +122,14 @@ export default class RanchHistory extends View {
   }
 
   row(s, here, t) {
-    return h_flex().id(`session-${s.id}`).flex_none().px(8).py(7).gap(10).items_center().rounded(8).cursor_pointer()
+    return h_flex().id(`session-${s.agent}-${s.id}`).flex_none().px(8).py(7).gap(10).items_center().rounded(8).cursor_pointer()
       .hover((st) => st.bg(t.hover)).on_click((_e, cx) => this.show(s, cx))
+      .child(icon(s, 16))
       .child(v_flex().flex_1().min_w(0).gap(2)
         .child(div().text_size(12.5).truncate().child(s.title))
         .child(div().text_size(11).text_color(t.dim).truncate()
           .child([ago(s.updated), `${s.turns} ${s.turns === 1 ? "prompt" : "prompts"}`, ...(here ? [] : [short(s.cwd, this.home)])].join(" · "))))
-      .child(div().id(`resume-${s.id}`).size(24).flex().flex_none().items_center().justify_center().rounded(6).cursor_pointer()
+      .child(div().id(`resume-${s.agent}-${s.id}`).size(24).flex().flex_none().items_center().justify_center().rounded(6).cursor_pointer()
         .text_color(t.dim).hover((st) => st.bg(t.solid).text_color(t.solid_foreground)).tooltip("Resume")
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click((_e, cx) => { cx.stop_propagation(); resume(s); })
@@ -138,6 +145,7 @@ export default class RanchHistory extends View {
         div().id("history-back").size(24).flex().flex_none().items_center().justify_center().rounded(6).cursor_pointer().text_size(16)
           .text_color(t.muted).hover((st) => st.bg(t.hover).text_color(t.foreground)).tooltip("Back")
           .on_click((_e, cx) => { this.back(); cx.notify(); }).child("‹"),
+        icon(s, 16),
         div().flex_1().min_w(0).font_semibold().truncate().child(s.title),
       ]))
       .child(h_flex().flex_none().px(14).py(8).gap(8).items_center().border_b(1).border_color(t.border).text_size(11).text_color(t.dim)
@@ -152,7 +160,7 @@ export default class RanchHistory extends View {
   }
 
   renderTranscript(s, messages, t) {
-    const n = messages.length, id = `transcript-${s.id}`; // per session: each keeps its own scroll position
+    const n = messages.length, id = `transcript-${s.agent}-${s.id}`; // per session: each keeps its own scroll position
     return div().relative().flex_1().min_h(0)
       .child(list(id, n, (i) => `m${i}`, (i) =>
         div().w_full().pt(i === 0 ? 12 : 0).pb(i === n - 1 ? 12 : 10).child(this.message(messages[i], i, t))).size_full())
@@ -170,7 +178,7 @@ export default class RanchHistory extends View {
     const user = m.role === "user";
     return v_flex().mx(12).gap(4).when(user, (el) => el.px(10).py(8).rounded(8).bg(t.raised))
       .child(h_flex().gap(6).text_size(10.5).text_color(t.dim)
-        .child(div().font_semibold().text_color(user ? t.accent : t.muted).child(user ? "You" : "Claude"))
+        .child(div().font_semibold().text_color(user ? t.accent : t.muted).child(user ? "You" : AGENTS[this.open.agent].name))
         .child(div().child(clock(m.time))))
       .child(div().text_size(12.5).child(TextView.markdown(`msg-${i}`, m.text).selectable()));
   }
