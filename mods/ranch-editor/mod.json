@@ -1,0 +1,31 @@
+{
+  "place": "none",
+  "title": "Ranch Editor",
+  "focusable": true,
+  "palette": [
+    {"title": "Ranch Editor: Save", "command": "ranch-editor.save", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Find", "command": "ranch-editor.find", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Replace", "command": "ranch-editor.replace", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Preview", "command": "ranch-editor.preview", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Toggle Line Wrap", "command": "ranch-editor.wrap", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Move Lines Up", "command": "ranch-editor.move-line-up", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Move Lines Down", "command": "ranch-editor.move-line-down", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Duplicate Lines", "command": "ranch-editor.duplicate-line", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Toggle Comment", "command": "ranch-editor.toggle-comment", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Bold", "command": "ranch-editor.bold", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Italic", "command": "ranch-editor.italic", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Code", "command": "ranch-editor.code", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Strikethrough", "command": "ranch-editor.strikethrough", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Link", "command": "ranch-editor.link", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Bullets", "command": "ranch-editor.bullets", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Numbers", "command": "ranch-editor.numbers", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Markdown Tasks", "command": "ranch-editor.tasks", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Next Git Change", "command": "ranch-editor.change-next", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Previous Git Change", "command": "ranch-editor.change-prev", "group": "Ranch Editor"},
+    {"title": "Ranch Editor: Format Document (Prettier)", "command": "ranch-editor.format", "group": "Ranch Editor", "words": "prettier beautify pretty"},
+    {"title": "Ranch Editor: Toggle Format on Save", "command": "ranch-editor.format-on-save", "group": "Ranch Editor", "words": "prettier save auto format"},
+    {"title": "Ranch Editor: Bigger Text", "command": "ranch-editor.bigger", "group": "Ranch Editor", "words": "font size zoom increase larger"},
+    {"title": "Ranch Editor: Smaller Text", "command": "ranch-editor.smaller", "group": "Ranch Editor", "words": "font size zoom decrease"},
+    {"title": "Ranch Editor: Reset Text Size", "command": "ranch-editor.size-reset", "group": "Ranch Editor", "words": "font size zoom default"}
+  ]
+}
