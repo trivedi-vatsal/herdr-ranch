@@ -22,7 +22,12 @@ A failed collection shows a red line under the tab row with **Try again**.
 
 ### Overview
 
-One card per provider (two columns from 900px, else one). A card: icon, name, plan, `read 5 min ago`; the limit most in danger (its name, a track in the level color with the even-pace tick, the percentage, `resets Fri 06:00` or `dry until …`); one sentence (the weekly verdict for Claude and Codex, else a sentence such as `Gemini 5h is on pace to end at 42%.`, `Cursor month runs out Fri around 11:30, 2 days before the reset.` or `… is used up until Fri 06:00.`); for Claude and Codex `24 hours 41M · 7 days 312M` tokens. A provider without a reading shows its note (`Not started`, the Cursor cookie hint, an error). Click a card: its tab.
+The whole picture on one page, laid out like a provider's tab (below):
+
+- **Headline:** one verdict over the history providers' weeks, e.g. `Claude is on pace to end the week at 59%, Codex at 28%.` and its second line.
+- **Rulers:** for each provider, its limit most in danger as a full ruler (`Claude week`, `Codex week`, `Cursor month`, `Gemini week`); a provider with only a note gets one line: icon, name, the note (Cursor's expired-cookie or save hint).
+- **Week chart and Burning now** of one history provider. Each provider's week starts on its own day, so they are never drawn on one chart: the title is a switch `Claude week · Codex week` (Claude first) when both have history.
+- **Where it went, the year:** the same history provider's, as on its tab. History is never summed across providers.
 
 ### A provider's tab
 

@@ -121,10 +121,3 @@ test('fresher: of one window the higher reading, else the newer', () => {
   assert.equal(L.fresher(null, r(2, 40)).week.pct, 40);
   assert.equal(L.fresher(r(1, 5), undefined).week.pct, 5);
 });
-
-test("a limits-only card's sentence: on pace, running out, used up", () => {
-  const w5 = 5 * H, r5 = now + 2 * H; // 3h into a 5h window
-  assert.equal(L.sentence('Gemini 5h', L.limitBlock(30, r5, w5, now), now), 'Gemini 5h is on pace to end at 50%.');
-  assert.match(L.sentence('Gemini 5h', L.limitBlock(90, r5, w5, now), now), /^Gemini 5h runs out today around \d\d:\d\d, .+ before the reset\.$/);
-  assert.match(L.sentence('Cursor month', L.limitBlock(100, r5, w5, now), now), /^Cursor month is used up until /);
-});

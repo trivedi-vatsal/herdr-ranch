@@ -5,14 +5,15 @@
 //   collect()  runs the collector (sources.js bundle()) here and on every connected machine,
 //              reduces each history provider's rows apart (reduce.js) and keeps the result as
 //              the snapshot shown at the next open; polls the limits-only providers (glance.js)
-//   render()   a tab row: Overview (one card per provider) or one provider's tab
+//   render()   a tab row: Overview (every provider's worst limit, one verdict, then a chosen
+//              history provider's week and history) or one provider's tab
 
 import { View, div, svg, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { exec, readTextFile, writeTextFile, home, appHome, checking, machines, spaces, panes, agents, theme, settings, shared, setShared, run, props, nextCommand, closeOverlay, window as app } from "herdr";
 import { prepare, forAgent, weekView, rangeView, yearView, burning, tokens, weekSpan, shiftDay, RANGES, WEEKDAYS, MONTHS, SCRATCH_KEY, YEAR_WEEKS, COLORS, TOP } from "./reduce.js";
 import { HOUR_MS, WEEK_MS, localMidnight, nextLocalMidnight, usableStart, evenAt } from "./pace.js";
-import { judge, limitBlock, paceWords, levelColor, dayWord, clock, dur, dryAt, shortWhen, sentence, windowsOf, windowName, worstOf, OLD } from "./limits.js";
+import { judge, limitBlock, paceWords, levelColor, dayWord, clock, dur, dryAt, shortWhen, windowsOf, windowName, worstOf, OLD } from "./limits.js";
 import Glance, { agentIcon, publishLimits, poll, readings } from "./glance.js";
 import { SOURCES, HISTORY, source, bundle } from "./sources.js";
 import * as alias from "./alias.js";
@@ -108,6 +109,7 @@ export default class Usage extends View {
     this.failed = null;
     this.hover = {};        // project, bar, chart: { agent, at }, day, week
     this.open = false;      // the projects list shows all
+    this.overHist = null;   // Overview: the history provider whose week and history show
     this.lastCollect = 0;
     if (checking()) return;
     cx.timer.after(300, () => this.handle.focus());
@@ -210,15 +212,23 @@ export default class Usage extends View {
     }
   }
 
-  // The provider tab's view, when it has history.
-  pv() { return this.snap?.views?.[this.tab()] ?? null; }
+  // The history shown: a history tab's own; on Overview the chosen one (Claude first).
+  histIds() { return HISTORY.map((s) => s.id).filter((id) => this.snap?.views?.[id]); }
+  histId() {
+    const tab = this.tab();
+    if (tab !== "overview") return tab;
+    const ids = this.histIds();
+    return ids.includes(this.overHist) ? this.overHist : ids[0] ?? null;
+  }
+  setHist(id) { if (id !== this.histId()) { this.overHist = id; this.filter = null; this.hover = {}; } }
+  pv() { return this.snap?.views?.[this.histId()] ?? null; }
 
   // The range shown, for the filter. A filter is only taken once rows are here (toggle()).
   view() {
-    const pv = this.pv(), d = this.data[this.tab()];
+    const pv = this.pv(), d = this.data[this.histId()];
     if (!pv) return null;
     if (!this.filter || !d) return pv.ranges[this.range];
-    const k = `${this.version}|${this.tab()}|${this.range}|${this.filter}`;
+    const k = `${this.version}|${this.histId()}|${this.range}|${this.filter}`;
     if (this.filtered?.k !== k) this.filtered = { k, v: rangeView(d, this.range, this.filter, d.now, pv.claims) };
     return this.filtered.v;
   }
@@ -272,7 +282,7 @@ export default class Usage extends View {
   palette(rv) {
     const keys = (rv?.segKeys ?? this.pv()?.claims ?? []).slice(0, COLORS);
     const avatars = shared("space.colors") ?? {};
-    const sig = `${this.version}|${this.tab()}|${keys.join("|")}|${[...this.links].join(",")}|${JSON.stringify(avatars)}`;
+    const sig = `${this.version}|${this.histId()}|${keys.join("|")}|${[...this.links].join(",")}|${JSON.stringify(avatars)}`;
     if (this.paint?.sig === sig) return this.paint.colors;
     const colors = new Map(), taken = new Set();
     for (const k of keys) {
@@ -312,7 +322,7 @@ export default class Usage extends View {
   machineName(m) { return !m ? "This Mac" : this.hidden() ? alias.machine(m) : m; }
   choose(id) { this.range = id; this.hover.bar = null; }
   toggle(key, cx) {
-    if (key !== null && !this.data[this.tab()]) return;
+    if (key !== null && !this.data[this.histId()]) return;
     this.filter = this.filter === key ? null : key;
     this.hover.bar = null;
     cx.notify();
@@ -359,6 +369,22 @@ export default class Usage extends View {
     return { l, rulers, verdict, now, worst: l ? worstOf(l, now) : null };
   }
 
+  // Overview: each provider's limit most in danger (or its note), and one verdict over the
+  // history providers' weeks.
+  overviewReading() {
+    const rulers = [], weeks = [];
+    for (const id of this.tabs().slice(1)) {
+      const rd = this.reading(id), pv = this.snap?.views?.[id];
+      const worst = rd.worst && rd.rulers.find((r) => r.w.id === rd.worst.w.id);
+      if (worst) rulers.push(worst);
+      else if (rd.l?.note) rulers.push({ id: `${id}-note`, agent: id, name: label(id), note: rd.l.note });
+      else if (rd.rulers.length) rulers.push(rd.rulers[0]);
+      if (pv?.week && !pv.week.none) weeks.push({ agent: id, name: label(id), week: { pct: pv.week.pct, resets: pv.week.end, samples: pv.week.samples }, at: pv.week.at });
+    }
+    const lead = this.histId();
+    return { l: lead ? this.limitsOf(lead) : null, rulers, verdict: weeks.length ? judge(weeks, this.snap?.at ?? Date.now()) : null };
+  }
+
   age(at) { return at ? Date.now() - at : null; }
 
   // ---------------------------------------------------------------- draw
@@ -383,14 +409,14 @@ export default class Usage extends View {
         .child(div().flex_1().min_w(0).truncate().text_color(t.ansi1).child(this.failed))
         .child(this.button(t, "usage-retry", "Try again", (cx) => this.refresh(cx))));
     }
-    const W = this.dims.width;
-    if (tab === "overview") return root.child(body.child(this.overview(t, W)));
-    const rd = this.reading(tab);
+    const W = this.dims.width, over = tab === "overview";
+    const rd = over ? this.overviewReading() : this.reading(tab);
+    if (over && !rd.rulers.length) return root.child(body.child(this.note(t, this.busy ? "Reading…" : "No provider has a reading yet.").h(200)));
     if (rd.verdict) body.child(this.headline(t, W, rd));
     body.child(this.rulers(t, rd));
-    const pv = this.pv();
-    if (!pv) return root.child(body.child(this.limitsOnly(t, rd)));
-    if (!pv.week.none) body.child(this.weekly(t, tab, pv));
+    const hid = this.histId(), pv = this.pv();
+    if (!pv) return root.child(over ? body : body.child(this.limitsOnly(t, rd)));
+    if (!pv.week.none) body.child(this.weekly(t, hid, pv, over));
     // Three columns when wide, two in a dialog, one in a docked panel (names need the room).
     const cols = W >= 1000 ? 3 : W >= 900 ? 2 : 1, three = cols === 3;
     const lower = v_flex().flex_none().pt(10).border_t(1).border_color(t.border).child(this.toolbar(t, rv, W));
@@ -398,14 +424,14 @@ export default class Usage extends View {
       lower.child(h_flex().flex_none().h(LOWER_H).child(this.projects(t, rv, cols)))
         .child(h_flex().flex_none().h(LOWER_H).child(this.middle(t, rv, cols)))
         .child(v_flex().flex_none().px(PAD).pt(14).pb(12).gap(14).child(this.models(t, rv, false)).child(this.machines(t, rv)));
-      return root.child(body.child(lower).child(this.year(t, W, tab, pv)));
+      return root.child(body.child(lower).child(this.year(t, W, hid, pv)));
     }
     const top = h_flex().flex_none().h(LOWER_H).child(this.projects(t, rv, cols)).child(this.middle(t, rv, cols));
     if (three) lower.child(top.child(v_flex().w("28%").min_w(0).h_full().pt(14).pl(16).pr(PAD).child(this.models(t, rv, true)).child(this.machines(t, rv).pt(10).border_t(1).border_color(t.border))));
     else lower.child(top).child(h_flex().flex_none().items_start().pb(12)
       .child(v_flex().w("50%").min_w(0).pl(PAD).pr(16).pt(14).child(this.models(t, rv, false)))
       .child(v_flex().w("50%").min_w(0).pl(16).pr(PAD).pt(14).child(this.machines(t, rv))));
-    return root.child(body.child(lower).child(this.year(t, W, tab, pv)));
+    return root.child(body.child(lower).child(this.year(t, W, hid, pv)));
   }
 
   tabRow(t, tab) {
@@ -416,45 +442,6 @@ export default class Usage extends View {
         .on_click((_e, cx) => { this.setTab(id); cx.notify(); })
         .when(id !== "overview", (d) => d.child(agentIcon(id, 13))).child(id === "overview" ? "Overview" : label(id));
     }));
-  }
-
-  // One card per provider: its limit most in danger, a sentence, its tokens; a click opens its tab.
-  overview(t, W) {
-    const ids = this.tabs().slice(1);
-    if (!ids.length) return this.note(t, this.busy ? "Reading…" : "No provider has a reading yet.").h(200);
-    const two = W >= 900;
-    const grid = h_flex().flex_none().flex_wrap().p(PAD).gap(16).items_start();
-    for (const id of ids) {
-      const rd = this.reading(id), pv = this.snap?.views?.[id], x = rd.worst;
-      const age = this.age(rd.l?.at), dim = (age ?? 0) > OLD;
-      const card = v_flex().id(`usage-card-${id}`).w(two ? (W - 2 * PAD - 16) / 2 : W - 2 * PAD).flex_none().p(14).gap(8).rounded(8)
-        .border(1).border_color(t.border).cursor_pointer().hover((st) => st.bg(t.hover))
-        .on_click((_e, cx) => { this.setTab(id); cx.notify(); })
-        .child(h_flex().gap(8).items_center()
-          .child(agentIcon(id, 16)).child(div().text_size(SECTION).font_semibold().child(label(id)))
-          .when(Boolean(rd.l?.plan), (d) => d.child(div().text_color(t.dim).child(cap(rd.l.plan))))
-          .child(div().flex_1())
-          .when(age !== null, (d) => d.child(div().text_size(LABEL).text_color(t.dim).child(`read ${ago(rd.l.at, Date.now())}`))));
-      if (x) {
-        const b = x.b, out = b.pace?.state === "out";
-        card.child(h_flex().gap(10).items_center()
-          .child(div().w(150).flex_none().truncate().text_color(dim ? t.dim : t.muted).child(windowName(x.w, label(id))))
-          .child(div().flex_1().min_w(0).relative().h(6).rounded(3).bg(t.hover)
-            .child(div().absolute().left(0).top(0).h_full().rounded(3).w(`${Math.max(0, Math.min(100, b.pct))}%`).bg(dim ? t.dim : levelColor(b.level, t)))
-            .child(div().absolute().top(-2).h(10).w(2).ml(-1).left(`${Math.max(0, Math.min(100, b.even))}%`).bg(dim ? t.dim : t.foreground)))
-          .child(div().w(44).flex_none().text_right().font_family(MONO).text_size(FIGURE - 4).font_semibold().child(`${Math.round(b.pct)}%`))
-          .child(div().w(110).flex_none().text_right().text_size(LABEL).text_color(t.muted).child(`${out ? "until" : "resets"} ${shortWhen(b.resets, rd.now)}`)));
-        card.child(div().truncate().text_color(dim ? t.dim : t.foreground).child(rd.verdict?.one ?? sentence(windowName(x.w, label(id)), b, rd.now)));
-      } else card.child(div().text_color(t.muted).child(rd.l?.note ?? (windowsOf(rd.l).length ? "Not started." : "No limit reading yet.")));
-      if (pv) {
-        card.child(h_flex().gap(14).text_size(LABEL).text_color(t.muted)
-          .child(h_flex().gap(5).child("24 hours").child(div().font_family(MONO).text_color(t.foreground).child(tokens(pv.ranges.day.T))))
-          .child(h_flex().gap(5).child("7 days").child(div().font_family(MONO).text_color(t.foreground).child(tokens(pv.ranges.week.T))))
-          .child("tokens"));
-      }
-      grid.child(card);
-    }
-    return grid;
   }
 
   // Under a limits-only provider's rulers: when it was read, its note.
@@ -512,9 +499,12 @@ export default class Usage extends View {
     const el = v_flex().id("usage-rulers").flex_none().px(PAD).pt(14).gap(10).on_size_change(this.sized("rulers"));
     const stale = this.pv()?.week?.stale;
     if (!rd.rulers.length) return el.child(div().h(24).text_color(t.muted).child(stale ? `No reading since the reset ${dayWord(stale, Date.now())} ${clock(stale)}.` : "No limit reading yet."));
-    return el.children(rd.rulers.map((r) => (r.block ? this.ruler(t, r) : h_flex().h(24).gap(10).items_center().text_color(t.muted)
-      .child(agentIcon(r.agent, 15)).child(div().text_size(SECTION).font_semibold().text_color(t.foreground).child(r.name)).child(div().flex_1())
-      .child(r.w.resets ? `${Math.round(r.w.pct)}%, reset passed` : "not started"))));
+    // A ruler; or one line: a window not started or past its reset, or a provider's note.
+    const line = (r, words) => h_flex().id(`usage-ruler-${r.id}`).h(24).gap(10).items_center().text_color(t.muted)
+      .child(agentIcon(r.agent, 15)).child(div().flex_none().text_size(SECTION).font_semibold().text_color(t.foreground).child(r.name))
+      .child(div().flex_1().min_w(0).text_right().truncate().child(words));
+    return el.children(rd.rulers.map((r) => (r.note ? line(r, r.note) : r.block ? this.ruler(t, r)
+      : line(r, r.w.resets ? `${Math.round(r.w.pct)}%, reset passed` : "not started"))));
   }
 
   // One limit: name and where it stands; the bar (each project's points, the projected burn
@@ -604,11 +594,19 @@ export default class Usage extends View {
     return el;
   }
 
-  // A history provider's weekly chart with its Burning now under it.
-  weekly(t, agent, pv) {
+  // A history provider's weekly chart with its Burning now under it. On Overview the title is
+  // a switch between the history providers (their weeks differ, so never one chart).
+  weekly(t, agent, pv, over) {
     const lines = Math.max(1, pv.recent.rows.length + (pv.recent.more > 0 ? 1 : 0));
+    const ids = over ? this.histIds() : [agent];
+    const title = ids.length < 2 ? [h_flex().gap(8).items_center().child(agentIcon(agent, 14)).child(`${label(agent)} week`)]
+      : ids.map((id) => h_flex().id(`usage-hist-${id}`).gap(6).px(7).py(2).ml(id === ids[0] ? -7 : 0).rounded(4).items_center().cursor_pointer()
+        .text_color(id === agent ? t.foreground : t.muted).when(id === agent, (d) => d.bg(t.selected))
+        .when(id !== agent, (d) => d.font_normal().hover((st) => st.bg(t.hover).text_color(t.foreground)))
+        .on_click((_e, cx) => { this.setHist(id); cx.notify(); })
+        .child(agentIcon(id, 14)).child(`${label(id)} week`));
     return v_flex().flex_none().mt(14).mb(12).px(PAD)
-      .child(h_flex().flex_none().h(20).mb(6).gap(8).items_center().font_semibold().child(agentIcon(agent, 14)).child(`${label(agent)} week`)
+      .child(h_flex().flex_none().h(20).mb(6).gap(8).items_center().font_semibold().children(title)
         .child(div().flex_1()).child(div().text_size(LABEL).font_normal().text_color(t.dim).whitespace_nowrap().child("shaded: 00–08, not counted")))
       .child(this.chart(t, agent, pv.week)).child(this.burning(t, agent, pv, lines));
   }
