@@ -78,3 +78,12 @@ test("Cursor: the plan's share of this billing cycle as a month window", () => {
   assert.equal(cursor.parse('not json', 0), null);
   assert.equal(cursor.parse('{}', 0), null);
 });
+
+test("Cursor: why a summary didn't parse names the status or the keys, never the values", () => {
+  assert.match(cursor.problem(401, ''), /^Cursor refused the saved cookie \(HTTP 401\): it has expired\. Sign in at cursor\.com and save the new /);
+  assert.equal(cursor.problem(500, 'oops'), 'Cursor answered HTTP 500.');
+  assert.equal(cursor.problem(200, '<html>'), "Cursor's usage summary was not JSON.");
+  const note = cursor.problem(200, JSON.stringify({ secretish: 'abc123', plan: { x: 1 } }));
+  assert.equal(note, "Cursor's usage summary had an unexpected shape (secretish, plan).");
+  assert.doesNotMatch(note, /abc123/);
+});

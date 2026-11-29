@@ -6,4 +6,4 @@ Run `sh scripts/link.sh` from the repo. The `ranch` layout sets `terminal_menu` 
 
 - `main.js` — native menu view and actions.
 
-Check with `herdr-app check mods/ranch-menu`. Live validation with the editor is tracked in `plans/rewrite-all/TASKS.md`.
+Check with `herdr-app check mods/ranch-menu`.

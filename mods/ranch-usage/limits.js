@@ -121,6 +121,14 @@ export function short(b, now) {
   return `${b.level === "tight" ? "tight: " : ""}on pace for ${Math.round(p?.projected ?? b.pct)}%`;
 }
 
+// A limits-only provider's card sentence: "Gemini week is on pace to end at 12%."
+export function sentence(name, b, now) {
+  const p = b.pace;
+  if (p?.state === "out") return `${name} is used up until ${shortWhen(b.resets, now)}.`;
+  if (p?.runsOutAt) { const r = dryAt(p.runsOutAt); return `${name} runs out ${dayWord(r, now)} around ${clock(r)}, ${dur(b.resets - r)} before the reset.`; }
+  return `${name} is on pace to end at ${Math.round(p?.projected ?? b.pct)}%.`;
+}
+
 export const levelColor = (level, t) => (level === "ok" ? t.ansi2 : level === "tight" ? t.ansi3 : level === "none" ? t.dim : t.ansi1);
 
 // Of two limit readings: for the same weekly window the higher, else the newer.

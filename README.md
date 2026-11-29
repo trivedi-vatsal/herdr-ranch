@@ -1,8 +1,6 @@
 # herdr-ranch
 
-Independent rewrites of [Herdr](https://herdr.com) workspace mods under the `ranch-` prefix, plus a `ranch` layout you can run side by side with your existing setup. Behaviour is specified in `docs/`. Every mod is rewritten from those specs; most replace a [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) mod they derive from (credited in [NOTICE](NOTICE)). Licensed under Apache-2.0, like Herdr and Power Tools; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
-The active development plan is **[rewrite-all](plans/rewrite-all/PLAN.md)** ([AUDIT](plans/rewrite-all/AUDIT.md), [TASKS](plans/rewrite-all/TASKS.md)).
+Independent rewrites of [Herdr](https://herdr.dev) workspace mods under the `ranch-` prefix, plus a `ranch` layout you can run side by side with your existing setup. Behaviour is specified in `docs/`. Every mod is rewritten from those specs; most replace a [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) mod they derive from (credited in [NOTICE](NOTICE)). Licensed under Apache-2.0, like Herdr and Power Tools; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Install
 
@@ -13,6 +11,8 @@ sh scripts/link.sh
 ```
 
 **`scripts/link.sh`** symlinks every `mods/ranch-*` folder and `layouts/ranch.json` into `~/.config/herdr-app` (or `$HERDR_APP_HOME`). For each mod symlink it runs `herdr-app check`. It then merges this repo’s `keys.json` sections into your app `keys.json` via `scripts/keys.py`. Existing non-symlinked paths are left alone; symlinks are replaced with `ln -sfn`.
+
+**After `git pull`, or after editing a mod, run `sh scripts/link.sh` again.** Herdr watches its own folder and doesn't see changes behind a symlink, so edits don't hot-reload; relinking reloads every mod in place. To reload one mod while working on it: `touch -h ~/.config/herdr-app/mods/<mod>`.
 
 Unlink:
 
@@ -62,4 +62,4 @@ Each mod has a `RECIPE.md` (install, check, live hints). Key bindings live in [`
 
 ## Notice
 
-herdr-ranch builds on [Herdr](https://herdr.com) and [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (both Apache-2.0), plus MIT-licensed Quick Actions, PostHog’s Back and forward / History, and Material Icon Theme icons. [NOTICE](NOTICE) lists which files derive from where; MIT licences stay in the mod folders they cover. Herdr-bundled mods (`workspace-chrome`, `pane`, `files`, `changes`, `confirm`, `worktree`, `picker`, `machine-add`, `menu`, `new-menu`, etc.) remain Herdr’s and are depended on, not rewritten here.
+herdr-ranch builds on [Herdr](https://herdr.dev) and [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (both Apache-2.0), plus MIT-licensed Quick Actions, PostHog’s Back and forward / History, and Material Icon Theme icons. [NOTICE](NOTICE) lists which files derive from where; MIT licences stay in the mod folders they cover. Herdr-bundled mods (`workspace-chrome`, `pane`, `files`, `changes`, `confirm`, `worktree`, `picker`, `machine-add`, `menu`, `new-menu`, etc.) remain Herdr’s and are depended on, not rewritten here.

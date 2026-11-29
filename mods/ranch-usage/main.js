@@ -12,7 +12,7 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { exec, readTextFile, writeTextFile, home, appHome, checking, machines, spaces, panes, agents, theme, settings, shared, setShared, run, props, nextCommand, closeOverlay, window as app } from "herdr";
 import { prepare, forAgent, weekView, rangeView, yearView, burning, tokens, weekSpan, shiftDay, RANGES, WEEKDAYS, MONTHS, SCRATCH_KEY, YEAR_WEEKS, COLORS, TOP } from "./reduce.js";
 import { HOUR_MS, WEEK_MS, localMidnight, nextLocalMidnight, usableStart, evenAt } from "./pace.js";
-import { judge, limitBlock, paceWords, levelColor, dayWord, clock, dur, dryAt, shortWhen, short as words, windowsOf, windowName, worstOf, OLD } from "./limits.js";
+import { judge, limitBlock, paceWords, levelColor, dayWord, clock, dur, dryAt, shortWhen, sentence, windowsOf, windowName, worstOf, OLD } from "./limits.js";
 import Glance, { agentIcon, publishLimits, poll, readings } from "./glance.js";
 import { SOURCES, HISTORY, source, bundle } from "./sources.js";
 import * as alias from "./alias.js";
@@ -34,6 +34,7 @@ const MONO = "Geist Mono";
 const LABEL = 11.5, BODY = 13, SECTION = 15, FIGURE = 20;
 const PAD = 24, ROW_H = 20, BAR_H = 26, AXIS_W = 40, AXIS_B = 20;
 const CHART_H = 160, LOWER_H = 320, BARS_H = 100, BAR_GUTTER = 44;
+const COL_W = { 1: "100%", 2: "50%", 3: "36%" };
 const TOK_W = 52, USD_W = 62, SHARE_W = 36, TRACK_W = 44, SPARK_W = 56, SPARK_H = 14;
 const CELL_GAP = 2, YEAR_LABELS = 30, RECORDS_W = 200, YEAR_GAP = 36, EARLIER_H = 28;
 const STEPS = [0.22, 0.4, 0.58, 0.78, 1]; // the heat map's five steps
@@ -120,7 +121,7 @@ export default class Usage extends View {
     cx.spawn(async (cx) => {
       for (;;) {
         const c = await nextCommand();
-        if (c === "refresh") await this.collect(cx);
+        if (c === "refresh") await this.collect(cx, true);
         else if (RANGES.some((r) => r.id === c)) this.choose(c);
         else if (c === "names") this.flipNames();
         else if (c === "overview" || source(c)) this.setTab(c);
@@ -390,9 +391,16 @@ export default class Usage extends View {
     const pv = this.pv();
     if (!pv) return root.child(body.child(this.limitsOnly(t, rd)));
     if (!pv.week.none) body.child(this.weekly(t, tab, pv));
-    const three = W >= 1000;
+    // Three columns when wide, two in a dialog, one in a docked panel (names need the room).
+    const cols = W >= 1000 ? 3 : W >= 900 ? 2 : 1, three = cols === 3;
     const lower = v_flex().flex_none().pt(10).border_t(1).border_color(t.border).child(this.toolbar(t, rv, W));
-    const top = h_flex().flex_none().h(LOWER_H).child(this.projects(t, rv, three)).child(this.middle(t, rv, three));
+    if (cols === 1) {
+      lower.child(h_flex().flex_none().h(LOWER_H).child(this.projects(t, rv, cols)))
+        .child(h_flex().flex_none().h(LOWER_H).child(this.middle(t, rv, cols)))
+        .child(v_flex().flex_none().px(PAD).pt(14).pb(12).gap(14).child(this.models(t, rv, false)).child(this.machines(t, rv)));
+      return root.child(body.child(lower).child(this.year(t, W, tab, pv)));
+    }
+    const top = h_flex().flex_none().h(LOWER_H).child(this.projects(t, rv, cols)).child(this.middle(t, rv, cols));
     if (three) lower.child(top.child(v_flex().w("28%").min_w(0).h_full().pt(14).pl(16).pr(PAD).child(this.models(t, rv, true)).child(this.machines(t, rv).pt(10).border_t(1).border_color(t.border))));
     else lower.child(top).child(h_flex().flex_none().items_start().pb(12)
       .child(v_flex().w("50%").min_w(0).pl(PAD).pr(16).pt(14).child(this.models(t, rv, false)))
@@ -436,7 +444,7 @@ export default class Usage extends View {
             .child(div().absolute().top(-2).h(10).w(2).ml(-1).left(`${Math.max(0, Math.min(100, b.even))}%`).bg(dim ? t.dim : t.foreground)))
           .child(div().w(44).flex_none().text_right().font_family(MONO).text_size(FIGURE - 4).font_semibold().child(`${Math.round(b.pct)}%`))
           .child(div().w(110).flex_none().text_right().text_size(LABEL).text_color(t.muted).child(`${out ? "until" : "resets"} ${shortWhen(b.resets, rd.now)}`)));
-        card.child(div().truncate().text_color(dim ? t.dim : t.foreground).child(rd.verdict?.one ?? words(b, rd.now)));
+        card.child(div().truncate().text_color(dim ? t.dim : t.foreground).child(rd.verdict?.one ?? sentence(windowName(x.w, label(id)), b, rd.now)));
       } else card.child(div().text_color(t.muted).child(rd.l?.note ?? (windowsOf(rd.l).length ? "Not started." : "No limit reading yet.")));
       if (pv) {
         card.child(h_flex().gap(14).text_size(LABEL).text_color(t.muted)
@@ -810,8 +818,8 @@ export default class Usage extends View {
     return el.child(full(this.shape(`spark|${this.version}|${rv.id}|${key}`, () => sparkPath(vals)), !this.lit() || this.lit() === key ? c : fade(c, 0.3)));
   }
 
-  projects(t, rv, three) {
-    const el = v_flex().w(three ? "36%" : "50%").min_w(0).h_full().pl(PAD).pr(16).pt(14).child(this.title(t, "Projects"));
+  projects(t, rv, cols) {
+    const el = v_flex().w(COL_W[cols]).min_w(0).h_full().pl(PAD).pr(cols === 1 ? PAD : 16).pt(14).child(this.title(t, "Projects"));
     const list = v_flex().id("usage-projects").flex_1().min_h(0).overflow_y_scroll().track_scroll(this.projectsScroll)
       .on_hover((on, cx) => { if (!on && this.hover.project) { this.hover.project = null; cx.notify(); } });
     const shown = this.open ? rv.projects : rv.projects.slice(0, LIST_FIRST);
@@ -824,7 +832,7 @@ export default class Usage extends View {
       const nm = this.name(p.key);
       const name = h_flex().flex_1().min_w(0).gap(8).items_center()
         .child(div().size(8).rounded(4).flex_none().bg(this.color(p.key, t)))
-        .child(div().id(`usage-pt-${i}`).when(nm.length <= 22, (d) => d.flex_none()).when(nm.length > 22, (d) => d.min_w(0).truncate())
+        .child(div().id(`usage-pt-${i}`).min_w(0).truncate()
           .text_color(this.lit() && !on && this.hover.project !== p.key ? t.muted : t.foreground)
           .when(linked, (d) => d.cursor_pointer().hover((st) => st.underline()).on_click((_e, cx) => { cx.stop_propagation(); run("space.select", { id: this.links.get(p.key) }); }))
           .child(nm))
@@ -845,8 +853,8 @@ export default class Usage extends View {
   }
 
   // The range's bars, then its biggest sessions, as many as fit.
-  middle(t, rv, three) {
-    const el = v_flex().id("usage-middle").w(three ? "36%" : "50%").min_w(0).h_full().pl(16).pr(three ? 16 : PAD).pt(14).overflow_hidden().child(this.bars(t, rv));
+  middle(t, rv, cols) {
+    const el = v_flex().id("usage-middle").w(COL_W[cols]).min_w(0).h_full().pl(cols === 1 ? PAD : 16).pr(cols === 3 ? 16 : PAD).pt(14).overflow_hidden().child(this.bars(t, rv));
     if (!this.pv().hasTop) return el;
     el.child(div().h(12).flex_none()).child(this.title(t, rv.id === "all" ? "Biggest sessions, last 31 days" : "Biggest sessions"));
     if (!rv.biggest.length) return el.child(div().h(ROW_H).text_color(t.dim).child("None in this range"));
