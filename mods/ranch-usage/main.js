@@ -419,7 +419,8 @@ export default class Usage extends View {
     if (!pv.week.none) body.child(this.weekly(t, hid, pv, over));
     // Three columns when wide, two in a dialog, one in a docked panel (names need the room).
     const cols = W >= 1000 ? 3 : W >= 900 ? 2 : 1, three = cols === 3;
-    const lower = v_flex().flex_none().pt(10).border_t(1).border_color(t.border).child(this.toolbar(t, rv, W));
+    const lower = v_flex().flex_none().pt(10).border_t(1).border_color(t.border).child(this.toolbar(t, rv, W, over));
+    if (over && this.histIds().length > 1) lower.child(this.byAgent(t));
     if (cols === 1) {
       lower.child(h_flex().flex_none().h(LOWER_H).child(this.projects(t, rv, cols)))
         .child(h_flex().flex_none().h(LOWER_H).child(this.middle(t, rv, cols)))
@@ -741,8 +742,36 @@ export default class Usage extends View {
 
   // ---------------------------------------------------------------- where it went
 
+  // Overview: the range summed over the history providers (no change figure: each has its own record).
+  combined() {
+    const rs = this.histIds().map((id) => this.snap.views[id].ranges[this.range]).filter((r) => r && !r.empty);
+    if (!rs.length) return null;
+    return { T: rs.reduce((a, r) => a + r.T, 0), tok: [0, 1, 2, 3].map((i) => rs.reduce((a, r) => a + (r.tokens?.[i] ?? 0), 0)),
+      cost: rs.reduce((a, r) => a + r.cost, 0), est: rs.reduce((a, r) => a + r.est, 0) };
+  }
+
+  // Overview: the range's tokens by history provider; a row picks whose week and history show.
+  byAgent(t) {
+    const ids = this.histIds(), hid = this.histId();
+    const rows = ids.map((id) => ({ id, r: this.snap.views[id].ranges[this.range], wk: this.snap.views[id].week }));
+    const T = rows.reduce((a, x) => a + (x.r?.T ?? 0), 0);
+    const el = v_flex().id("usage-by-agent").flex_none().px(PAD).pt(10).pb(6).child(this.title(t, "By agent"));
+    for (const { id, r, wk } of rows) {
+      const on = id === hid, tok = r?.T ?? 0;
+      const row = h_flex().id(`usage-by-${id}`).flex_none().h(ROW_H + 6).gap(8).px(6).mx(-6).rounded(4).items_center().cursor_pointer()
+        .when(on, (d) => d.bg(t.selected)).when(!on, (d) => d.hover((st) => st.bg(t.hover)))
+        .on_click((_e, cx) => { this.setHist(id); cx.notify(); })
+        .child(h_flex().flex_1().min_w(0).gap(7).items_center().child(agentIcon(id, 14)).child(div().flex_none().font_semibold().child(label(id)))
+          .when(!wk.none, (d) => d.child(div().min_w(0).truncate().text_color(t.muted).child(`week ${Math.round(wk.pct)}%`))))
+        .child(div().w(TRACK_W).h(3).flex_none().rounded(1.5).bg(t.hover)
+          .child(div().h_full().rounded(1.5).w(T > 0 ? Math.max(tok > 0 ? 1 : 0, tok / T * TRACK_W) : 0).bg(t.muted)));
+      el.child(this.figures(t, row, { T: tok, cost: r?.cost ?? 0, est: r?.est ?? 0, part: T > 0 ? tok / T : null }));
+    }
+    return el;
+  }
+
   // Range tabs, filter, the range's (or hovered bar's or project's) tokens, split and dollars.
-  toolbar(t, rv, W) {
+  toolbar(t, rv, W, over) {
     const hb = rv?.bars[this.hover.bar] ?? null;
     const hp = !hb && this.hover.project ? rv?.projects.find((p) => p.key === this.hover.project) : null;
     const el = h_flex().flex_none().h(34).px(PAD).gap(16).items_center()
@@ -764,7 +793,8 @@ export default class Usage extends View {
           .child(div().id("usage-unfilter").px(4).rounded(4).cursor_pointer().text_color(t.muted).hover((st) => st.bg(t.hover).text_color(t.foreground))
             .on_click((_e, cx) => this.toggle(null, cx)).child("×")));
       }
-      if (rv && !rv.empty) fig = { T: rv.T, tok: rv.tokens, cost: rv.cost, est: rv.est, prev: rv.prev };
+      if (over && !this.filter) fig = this.combined();
+      else if (rv && !rv.empty) fig = { T: rv.T, tok: rv.tokens, cost: rv.cost, est: rv.est, prev: rv.prev };
     }
     if (fig) {
       const n = fig.prev ? Math.round(Math.abs(fig.prev.change) * 100) : null;
@@ -817,7 +847,8 @@ export default class Usage extends View {
   }
 
   projects(t, rv, cols) {
-    const el = v_flex().w(COL_W[cols]).min_w(0).h_full().pl(PAD).pr(cols === 1 ? PAD : 16).pt(14).child(this.title(t, "Projects"));
+    const el = v_flex().w(COL_W[cols]).min_w(0).h_full().pl(PAD).pr(cols === 1 ? PAD : 16).pt(14)
+      .child(this.title(t, "Projects", this.tab() === "overview" ? label(this.histId()) : null));
     const list = v_flex().id("usage-projects").flex_1().min_h(0).overflow_y_scroll().track_scroll(this.projectsScroll)
       .on_hover((on, cx) => { if (!on && this.hover.project) { this.hover.project = null; cx.notify(); } });
     const shown = this.open ? rv.projects : rv.projects.slice(0, LIST_FIRST);

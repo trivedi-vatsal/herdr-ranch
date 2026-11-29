@@ -27,7 +27,8 @@ The whole picture on one page, laid out like a provider's tab (below):
 - **Headline:** one verdict over the history providers' weeks, e.g. `Claude is on pace to end the week at 59%, Codex at 28%.` and its second line.
 - **Rulers:** for each provider, its limit most in danger as a full ruler (`Claude week`, `Codex week`, `Cursor month`, `Gemini week`); a provider with only a note gets one line: icon, name, the note (Cursor's expired-cookie or save hint).
 - **Week chart and Burning now** of one history provider. Each provider's week starts on its own day, so they are never drawn on one chart: the title is a switch `Claude week · Codex week` (Claude first) when both have history.
-- **Where it went, the year:** the same history provider's, as on its tab. History is never summed across providers.
+- **Where it went:** the range tabs with the range's tokens and dollars summed over the history providers (no `up 12%`: each has its own record), then **By agent**: one row per history provider (icon, name, `week 49%`, a share track, tokens, dollars, share); a click picks whose chart and history show, the same switch as the chart's title (the row of the one shown is highlighted).
+- **Projects, bars, sessions, models, machines, the year:** the picked provider's, as on its tab; `Projects` names it on the right. Projects and sessions are never mixed across providers.
 
 ### A provider's tab
 
