@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Ranch Agents",
+  "palette": [
+    {
+      "title": "Mark Agent Unread / Read",
+      "command": "ranch-agents.toggle",
+      "group": "Agents",
+      "words": "unread read mark"
+    }
+  ]
+}

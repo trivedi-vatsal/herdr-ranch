@@ -1,0 +1,22 @@
+{
+  "place": "none",
+  "title": "Ranch Pins",
+  "overlay": {
+    "kind": "popup",
+    "at": "top",
+    "offset": 40,
+    "width": 560,
+    "height": 0.7
+  },
+  "palette": [
+    {
+      "title": "Ranch Pins",
+      "command": "mod.open",
+      "args": {
+        "name": "ranch-pins"
+      },
+      "group": "Spaces",
+      "words": "pin saved favorite open launch"
+    }
+  ]
+}

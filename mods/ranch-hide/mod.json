@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Ranch Hide",
+  "palette": [
+    {
+      "title": "Hide Names / Show Names",
+      "command": "ranch-hide.toggle",
+      "group": "View",
+      "words": "hide names screenshot privacy alias show fake"
+    }
+  ]
+}
