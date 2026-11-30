@@ -1,65 +1,101 @@
-# herdr-ranch
+# Herdr Ranch
 
-Independent rewrites of [Herdr](https://herdr.dev) workspace mods under the `ranch-` prefix, plus a `ranch` layout you can run side by side with your existing setup. Behaviour is specified in `docs/`. Every mod is rewritten from those specs; most replace a [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) mod they derive from (credited in [NOTICE](NOTICE)). Licensed under Apache-2.0, like Herdr and Power Tools; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+A workspace for [Herdr](https://herdr.dev) with an editor, project search, Git review, agent usage, and session history alongside your terminals. The `ranch` layout brings 21 mods together and installs alongside your existing layouts.
+
+[Take the tour](#the-tour) · [Keyboard shortcuts](#keyboard-shortcuts) · [Install and update](#install)
+
+## What's included
+
+- **Editing and navigation.** [Editor](docs/editor.md) (`ranch-editor`), [Files](docs/files.md) (`ranch-files`), [Go to File](docs/go.md) (`ranch-goto`), [Project Search](docs/search.md) (`ranch-search`), [Markdown Preview](docs/md.md) (`ranch-md`), and [terminal links and menus](docs/links-and-menu.md) (`ranch-links`, `ranch-menu`).
+- **Git.** [Changes and commit graph](docs/git-panel.md) (`ranch-git`) and [diff and branch review](docs/git-diff.md) (`ranch-diff`).
+- **Agents.** [Usage](docs/usage.md) (`ranch-usage`), [session history](docs/history.md) (`ranch-history`), and the [Agents sidebar](docs/agents.md) (`ranch-agents`).
+- **Spaces and plans.** [Space folders](docs/spaces.md) (`ranch-spaces`), [Home](docs/home.md) (`ranch-home`), [Pins](docs/pins.md) (`ranch-pins`), and [Plans](docs/plans.md) (`ranch-plans`).
+- **Workspace controls.** [Tabs](docs/tabs.md) (`ranch-tabs`), [pane headers](docs/pane.md) (`ranch-pane`), [Back and Forward](docs/back-forward.md) (`ranch-back`), [Quick Actions](docs/actions.md) (`ranch-actions`), and [Hide Names](docs/hide.md) (`ranch-hide`).
+
+Each mod folder also has a `RECIPE.md` with setup and verification notes.
+
+## The tour
+
+### Agent usage and session history
+
+**See how much of each limit is left.** Ranch Usage tracks Claude Code, Codex, Cursor, and Antigravity. Claude Code and Codex get weekly forecasts and token and cost breakdowns. The Overview totals the selected range across those two providers, then lets you choose which provider's chart and project breakdown to explore. Cursor and Antigravity show their usage limits. The sidebar keeps the limit closest to running out in view. [Usage setup and provider details](docs/usage.md)
+
+**Pick up an earlier conversation.** Open History from the tab bar to search local Claude Code and Codex sessions, read the transcript, and resume a session in a new tab. [Session history](docs/history.md)
+
+### Edit and search
+
+**Browse files in one preview tab.** Click a file in the Files tree to preview it. Double-click or start editing to keep the tab open. Save with <kbd>Cmd</kbd>+<kbd>S</kbd>. The editor restores drafts after a restart, shows Git changes in the gutter, and can render a Markdown preview. [Files](docs/files.md) · [Tabs](docs/tabs.md) · [Editor](docs/editor.md)
+
+**Open a file from a terminal.** Cmd-click a source path such as `src/main.js:42:7` to open it at that line and column. [Terminal links](docs/links-and-menu.md)
+
+**Jump to a file or replace matches across the project.** Use <kbd>Cmd</kbd>+<kbd>O</kbd> and type part of a path. Append `:12` to jump to line 12. Open Project Search with <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> to filter by glob, use regular expressions, and preview replacements before applying them. [Go to File](docs/go.md) · [Project Search](docs/search.md)
+
+### Git and code review
+
+**Work from the Changes panel.** See your working tree, commit graph, branches, tags, remotes, and stashes. Stage changes, commit, fetch, pull, or push from the panel. With the GitHub CLI, you can also see pull requests and check results. [Git panel](docs/git-panel.md)
+
+**Review a change file by file.** Open a diff beside the terminal, switch between split and unified views, expand unchanged context, or stage individual hunks. Branch review lets you mark files viewed and leave notes on changed lines. [Git diff and branch review](docs/git-diff.md)
+
+### Spaces, plans, and workspace controls
+
+- Group spaces into folders, pin frequent checkouts, and see which agents are working or waiting. Mark an idle agent unread to return to it later. [Spaces](docs/spaces.md) · [Pins](docs/pins.md) · [Agents](docs/agents.md)
+- Open Home for recent files, running terminals, plans, and Git activity. The Plans panel reads checkboxes from `TASKS.md` and shows progress and the next unchecked task. [Home](docs/home.md) · [Plans](docs/plans.md)
+- Run saved project commands with <kbd>Alt</kbd>+<kbd>Q</kbd> and revisit tabs and spaces with the status bar arrows. Hide Names substitutes aliases in supported sidebar, pane, usage, and status views. Tab labels and pane contents still show their real values. [Quick Actions](docs/actions.md) · [Back and Forward](docs/back-forward.md) · [Hide Names](docs/hide.md)
+
+## Keyboard shortcuts
+
+The installer merges the included [key bindings](keys.json) into your Herdr configuration. Use the feature pages for panel-specific keys and commands.
+
+- <kbd>Cmd</kbd>+<kbd>O</kbd> opens Go to File.
+- <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> opens Project Search. <kbd>F4</kbd> and <kbd>Shift</kbd>+<kbd>F4</kbd> move through matches.
+- <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> opens Pins.
+- <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> opens Ranch Usage.
+- <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> toggles Hide Names.
+- <kbd>Alt</kbd>+<kbd>Q</kbd> opens Quick Actions.
 
 ## Install
 
-From the repo root:
+Start Herdr once to initialize its configuration. The installer needs `herdr-app` and Python 3 on your PATH.
 
 ```sh
+git clone https://github.com/trivedi-vatsal/herdr-ranch.git
+cd herdr-ranch
+sh scripts/link.sh
+herdr-app do layout.switch '{"name":"ranch"}'
+```
+
+You can also select **ranch** from Herdr's layout picker. The installer links the Ranch mods and layout into `~/.config/herdr-app` (or `HERDR_APP_HOME` if set), checks the mods, and merges the shortcuts. Existing files and folders at the link destinations are left in place. Keep the checkout at its original path so the links stay valid.
+
+Install [ripgrep](https://github.com/BurntSushi/ripgrep) on each machine where you use Go to File or Project Search. Usage history collection uses Node.js 18 or later. [Provider setup](docs/usage.md) · [GitHub integration](docs/git-panel.md)
+
+### Update
+
+From your Ranch checkout, pull and relink. Herdr watches the links in its configuration directory, so relinking makes it reload the updated mods.
+
+```sh
+git pull --ff-only
 sh scripts/link.sh
 ```
 
-**`scripts/link.sh`** symlinks every `mods/ranch-*` folder and `layouts/ranch.json` into `~/.config/herdr-app` (or `$HERDR_APP_HOME`). For each mod symlink it runs `herdr-app check`. It then merges this repo’s `keys.json` sections into your app `keys.json` via `scripts/keys.py`. Existing non-symlinked paths are left alone; symlinks are replaced with `ln -sfn`.
+### Uninstall
 
-**After `git pull`, or after editing a mod, run `sh scripts/link.sh` again.** Herdr watches its own folder and doesn't see changes behind a symlink, so edits don't hot-reload; relinking reloads every mod in place. To reload one mod while working on it: `touch -h ~/.config/herdr-app/mods/<mod>`.
-
-Unlink:
+Switch to your previous layout in Herdr, then run the following from the Ranch checkout.
 
 ```sh
 sh scripts/link.sh --off
 ```
 
-Switch layouts in Herdr (e.g. layout picker); `ranch` does not replace `main-folders` until you choose it.
+Remove the Ranch entries from your Herdr `keys.json` if you also want to remove the merged shortcuts. [Ranch key bindings](keys.json)
 
-## Layout: `ranch` vs `main-folders`
+## Development
 
-`layouts/ranch.json` started as a copy of Power Tools’ `main-folders.json`. Blocks use `ranch-*` mods where implemented; Herdr-shipped mods (`workspace-chrome`, `pane`, `confirm`, `worktree`, etc.) stay on upstream IDs.
+Run the Node tests and the installer tests from the checkout.
 
-Your original `main-folders` file in the app config is never edited by this repo, so you can always switch back.
+```sh
+git ls-files -z '*.test.mjs' | xargs -0 node --test
+python3 scripts/keys.test.py
+```
 
-## Ranch mods (21)
+## Credits and license
 
-All listed mods live under `mods/` and pass `herdr-app check` after link.
-
-| Mod | Replaces (conceptually) | Docs |
-| --- | --- | --- |
-| `ranch-tabs` | `tabs-names` | [tabs](docs/tabs.md) |
-| `ranch-editor` | `file-editor` | [editor](docs/editor.md) |
-| `ranch-links` | `editor-links` | [links-and-menu](docs/links-and-menu.md) |
-| `ranch-menu` | `keep-menu` | [links-and-menu](docs/links-and-menu.md) |
-| `ranch-plans` | `plans` | [plans](docs/plans.md) |
-| `ranch-home` | `space-home` | [home](docs/home.md) |
-| `ranch-pins` | `space-pins` | [pins](docs/pins.md) |
-| `ranch-md` | `md-preview` | [md](docs/md.md) |
-| `ranch-files` | `file-explorer` | [files](docs/files.md) |
-| `ranch-goto` | `go-to-file` | [go](docs/go.md) |
-| `ranch-search` | `project-search` | [search](docs/search.md) |
-| `ranch-back` | `back-and-forward` | [back-forward](docs/back-forward.md) |
-| `ranch-history` | `history` | [history](docs/history.md) |
-| `ranch-diff` | `git-diff` | [git-diff](docs/git-diff.md) |
-| `ranch-git` | `git-panel` | [git-panel](docs/git-panel.md) |
-| `ranch-spaces` | `space-folders` | [spaces](docs/spaces.md) |
-| `ranch-agents` | `mark-agents-unread` | [agents](docs/agents.md) |
-| `ranch-pane` | `pane-names` | [pane](docs/pane.md) |
-| `ranch-hide` | `hide-names` | [hide](docs/hide.md) |
-| `ranch-actions` | `quick-actions` | [actions](docs/actions.md) |
-| `ranch-usage` | `agent-usage` | [usage](docs/usage.md) (Claude Code, Codex, Cursor, Antigravity; overview tabs) |
-
-Each mod has a `RECIPE.md` (install, check, live hints). Key bindings live in [`keys.json`](keys.json) and are merged on link.
-
-**Tests:** `node --test mods/**/*.test.mjs` and `python3 scripts/keys.test.py`.
-
-## Notice
-
-herdr-ranch builds on [Herdr](https://herdr.dev) and [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (both Apache-2.0), plus MIT-licensed Quick Actions, PostHog’s Back and forward / History, and Material Icon Theme icons. [NOTICE](NOTICE) lists which files derive from where; MIT licences stay in the mod folders they cover. Herdr-bundled mods (`workspace-chrome`, `pane`, `files`, `changes`, `confirm`, `worktree`, `picker`, `machine-add`, `menu`, `new-menu`, etc.) remain Herdr’s and are depended on, not rewritten here.
+Herdr Ranch is licensed under Apache-2.0. It builds on Herdr and Herdr Power Tools and includes work derived from Quick Actions, PostHog's Back and Forward and History mods, and Material Icon Theme. See the notices for provenance and bundled licenses. [Herdr](https://herdr.dev) · [Herdr Power Tools](https://github.com/stefanoginella/herdr-powertools) · [LICENSE](LICENSE) · [NOTICE](NOTICE)
