@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Ranch Actions",
+  "overlay": { "kind": "dialog", "width": 820, "height": 640 },
+  "palette": [
+    { "title": "Ranch Actions", "command": "mod.open", "args": { "name": "ranch-actions" }, "group": "Ranch", "words": "scripts commands macros run" }
+  ]
+}

@@ -1,0 +1,35 @@
+herdr-ranch
+Copyright 2026 herdr-ranch contributors
+
+This product includes software derived from Herdr (https://herdr.dev) and
+Herdr Power Tools (https://github.com/stefanoginella/herdr-powertools,
+Copyright 2026 Stefano Ginella), both licensed under the Apache License,
+Version 2.0. Herdr Power Tools' own NOTICE identifies its space-folders,
+mark-agents-unread, file-explorer, tabs-names, pane-names and hide-names mods
+and its main-folders layout as modified copies of Herdr's spaces, agents,
+files, tabs, pane and workspace-status mods and main layout (version 0.1.18).
+
+Every ranch-* mod was rewritten from the behaviour specs in docs/, after
+reading the mod it replaces, so each is a derivative work of that mod:
+
+- From Power Tools (and, where listed above, Herdr): ranch-tabs (tabs-names),
+  ranch-editor (file-editor), ranch-links (editor-links), ranch-files
+  (file-explorer), ranch-goto (go-to-file), ranch-search (project-search),
+  ranch-diff (git-diff), ranch-git (git-panel), ranch-spaces (space-folders),
+  ranch-agents (mark-agents-unread), ranch-pane (pane-names), ranch-hide
+  (hide-names), ranch-usage (agent-usage).
+- From Herdr directly: ranch-menu (menu).
+- layouts/ranch.json is a modified copy of Power Tools' main-folders layout.
+
+Third-party material under the MIT License, with its license kept in the
+mod folder:
+
+- mods/ranch-actions is rewritten from, and derived from, Quick Actions from
+  dougcunha/herdr-mods (mods/ranch-actions/LICENSE).
+- mods/ranch-back is derived from Back and forward from PostHog/herdr
+  (mods/ranch-back/LICENSE). mods/ranch-history is rewritten from
+  History from the same repository, under the same license.
+- mods/ranch-files/icons/*.svg are unmodified copies of the icons of
+  Material Icon Theme (https://github.com/material-extensions/vscode-material-icon-theme,
+  version 5.40.0), and icons/map.js is generated from its manifest
+  (mods/ranch-files/icons/LICENSE).

@@ -1,0 +1,24 @@
+{
+  "place": "none",
+  "title": "Ranch Spaces",
+  "palette": [
+    {
+      "title": "New Folder",
+      "command": "ranch-spaces.new-folder",
+      "group": "Spaces",
+      "words": "folder group"
+    },
+    {
+      "title": "Fold All Folders",
+      "command": "ranch-spaces.fold-all",
+      "group": "Spaces",
+      "words": "collapse folders"
+    },
+    {
+      "title": "Unfold All Folders",
+      "command": "ranch-spaces.unfold-all",
+      "group": "Spaces",
+      "words": "expand folders"
+    }
+  ]
+}
