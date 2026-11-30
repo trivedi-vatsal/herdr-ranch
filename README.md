@@ -2,7 +2,11 @@
 
 A workspace for [Herdr](https://herdr.dev) with an editor, project search, Git review, agent usage, and session history alongside your terminals. The `ranch` layout brings 21 mods together and installs alongside your existing layouts.
 
+![Ranch workspace showing the Spaces sidebar, a terminal, the editor, and the Git graph](docs/images/ranch-overview.webp)
+
 [Take the tour](#the-tour) · [Keyboard shortcuts](#keyboard-shortcuts) · [Install and update](#install)
+
+*The screenshots show Herdr Ranch running in a demo workspace with fictional projects and usage data.*
 
 ## What's included
 
@@ -19,6 +23,8 @@ Each mod folder also has a `RECIPE.md` with setup and verification notes.
 ### Agent usage and session history
 
 **See how much of each limit is left.** Ranch Usage tracks Claude Code, Codex, Cursor, and Antigravity. Claude Code and Codex get weekly forecasts and token and cost breakdowns. The Overview totals the selected range across those two providers, then lets you choose which provider's chart and project breakdown to explore. Cursor and Antigravity show their usage limits. The sidebar keeps the limit closest to running out in view. [Usage setup and provider details](docs/usage.md)
+
+![Ranch Usage showing Claude Code and Codex limits, a weekly forecast, and the usage breakdown by agent](docs/images/ranch-usage.webp)
 
 **Pick up an earlier conversation.** Open History from the tab bar to search local Claude Code and Codex sessions, read the transcript, and resume a session in a new tab. [Session history](docs/history.md)
 
@@ -41,6 +47,8 @@ Each mod folder also has a `RECIPE.md` with setup and verification notes.
 - Group spaces into folders, pin frequent checkouts, and see which agents are working or waiting. Mark an idle agent unread to return to it later. [Spaces](docs/spaces.md) · [Pins](docs/pins.md) · [Agents](docs/agents.md)
 - Open Home for recent files, running terminals, plans, and Git activity. The Plans panel reads checkboxes from `TASKS.md` and shows progress and the next unchecked task. [Home](docs/home.md) · [Plans](docs/plans.md)
 - Run saved project commands with <kbd>Alt</kbd>+<kbd>Q</kbd> and revisit tabs and spaces with the status bar arrows. Hide Names substitutes aliases in supported sidebar, pane, usage, and status views. Tab labels and pane contents still show their real values. [Quick Actions](docs/actions.md) · [Back and Forward](docs/back-forward.md) · [Hide Names](docs/hide.md)
+
+![The Plans panel showing a rate limit plan with two of three tasks complete and the next task highlighted](docs/images/ranch-plans.webp)
 
 ## Keyboard shortcuts
 
